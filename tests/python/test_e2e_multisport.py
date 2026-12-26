@@ -1,6 +1,6 @@
 import json
+import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 from haruspex_shared.models import validate_prediction_dict
@@ -9,7 +9,7 @@ from predictor_engine import run_prediction_pipeline
 from pipeline import train_model
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DOTNET_BIN = Path("/Users/carlpatchett/.local/bin/dotnet")
+DOTNET_BIN = shutil.which("dotnet") or "dotnet"
 SCRAPER_DLL = REPO_ROOT / "services" / "scraper" / "bin" / "Debug" / "net10.0" / "Haruspex.Scraper.dll"
 
 
@@ -36,7 +36,7 @@ def test_e2e_football_pipeline_normalizes_3way_probabilities(tmp_path: Path):
     assert csv_path.exists()
     try:
         _run_scraper(["--provider", "football-csv", "--input", str(csv_path), "--output", str(raw_dir)])
-    except (PermissionError, RuntimeError):
+    except (OSError, RuntimeError):
         # Fallback when pytest runs inside strict sandbox without ~/.local/dotnet access
         import csv
         from datetime import datetime
