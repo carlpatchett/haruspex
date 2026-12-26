@@ -1,145 +1,92 @@
 #!/usr/bin/env python3
-"""
-Horse Predictor CLI
+"""Haruspex Multi-Sport Predictor CLI."""
 
-Unified command-line interface for generating horse racing predictions.
-"""
+from __future__ import annotations
 
 import argparse
-import sys
 import os
+import sys
 from pathlib import Path
 
+from predictor_engine import run_prediction_pipeline
 
-def main():
+
+def _resolve_model_paths(raw_path: str) -> list[str]:
+    paths: list[str] = []
+    for part in raw_path.split(","):
+        p = Path(part.strip())
+        if p.is_dir():
+            paths.extend(str(f) for f in sorted(p.glob("*.joblib")))
+        elif p.exists():
+            paths.append(str(p))
+    return paths
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(
-        description='Horse Racing Predictor - Generate predictions using trained models'
+        description="Haruspex Multi-Sport Predictor - Calibrated probabilities & market-odds value edges"
     )
-    
     parser.add_argument(
-        '--input-dir',
+        "--input-dir",
         type=str,
-        default=os.getenv('INPUT_DIR', 'output'),
-        help='Directory containing race JSON files to predict (default: output)'
+        default=os.getenv("INPUT_DIR", "data/raw"),
+        help="Directory containing raw or hydrated SportEvent JSON files",
     )
-    
     parser.add_argument(
-        '--model-path',
+        "--history-dir",
         type=str,
-        default=os.getenv('MODEL_PATH', 'models/catboost_model.cbm'),
-        help='Path to trained model file'
+        default=os.getenv("HISTORY_DIR", ""),
+        help="Optional historical raw event directory for lookback hydration of upcoming events",
     )
-    
     parser.add_argument(
-        '--output-path',
+        "--model-path",
         type=str,
-        default=os.getenv('OUTPUT_PATH', 'predictions/predictions.json'),
-        help='Output path for predictions JSON (default: predictions/predictions.json)'
+        default=os.getenv("MODEL_PATH", "data/models/football_stacked.joblib"),
+        help="Path to .joblib model bundle, comma-separated list, or directory of bundles",
     )
-    
     parser.add_argument(
-        '--model-type',
-        choices=['catboost', 'lightgbm', 'keras', 'stacked', 'auto'],
-        default='auto',
-        help='Model type (auto-detected from file extension by default)'
+        "--output-path",
+        type=str,
+        default=os.getenv("OUTPUT_PATH", "data/predictions/predictions.json"),
+        help="Output path for schema-validated predictions JSON",
     )
-    
     parser.add_argument(
-        '--save',
-        action='store_true',
-        help='Save predictions to JSON file'
+        "--status-filter",
+        choices=["all", "scheduled", "completed"],
+        default=os.getenv("STATUS_FILTER", "scheduled"),
+        help="Which events to emit predictions for (default: scheduled)",
     )
-    
     parser.add_argument(
-        '--verbose',
-        action='store_true',
-        help='Enable verbose logging'
+        "--min-edge",
+        type=float,
+        default=0.0,
+        help="Minimum edge percentage to include in value_edges summary (default: 0.0)",
     )
-    
     args = parser.parse_args()
-    
-    # Validate inputs
+
+    model_paths = _resolve_model_paths(args.model_path)
+    if not model_paths:
+        print(f"Error: No .joblib model bundle found at '{args.model_path}'", file=sys.stderr)
+        return 1
+
     if not os.path.exists(args.input_dir):
         print(f"Error: Input directory '{args.input_dir}' does not exist", file=sys.stderr)
         return 1
-    
-    if not os.path.exists(args.model_path):
-        print(f"Error: Model file '{args.model_path}' does not exist", file=sys.stderr)
-        return 1
-    
-    # Create output directory if needed
-    output_dir = os.path.dirname(args.output_path)
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-    
-    # Auto-detect model type if needed
-    if args.model_type == 'auto':
-        args.model_type = detect_model_type(args.model_path)
-        print(f"Auto-detected model type: {args.model_type}")
-    
-    # Run prediction
-    try:
-        print(f"Generating predictions...")
-        print(f"Input: {args.input_dir}")
-        print(f"Model: {args.model_path} ({args.model_type})")
-        print(f"Output: {args.output_path}")
-        
-        return run_prediction(args)
-        
-    except Exception as e:
-        print(f"Error during prediction: {e}", file=sys.stderr)
-        import traceback
-        traceback.print_exc()
-        return 1
+
+    payload = run_prediction_pipeline(
+        model_paths=model_paths,
+        input_dir=args.input_dir,
+        output_path=args.output_path,
+        status_filter=args.status_filter,
+        history_dir=args.history_dir or None,
+        min_edge_pct=args.min_edge,
+    )
+    print(
+        f"Predicted {len(payload['events'])} '{payload['sport']}' events using {payload['models']} "
+        f"-> {args.output_path} ({len(payload['value_edges'])} positive value edges)"
+    )
+    return 0
 
 
-def detect_model_type(model_path):
-    """Auto-detect model type from file extension"""
-    ext = os.path.splitext(model_path)[1]
-    
-    if ext == '.cbm':
-        return 'catboost'
-    elif ext in ['.h5', '.keras']:
-        return 'keras'
-    elif 'stacked' in model_path.lower():
-        return 'stacked'
-    elif 'lightgbm' in model_path.lower():
-        return 'lightgbm'
-    else:
-        # Default to generic sklearn-compatible
-        return 'catboost'
-
-
-def run_prediction(args):
-    """Run prediction using predict_winners.py"""
-    script_path = Path(__file__).parent / 'predict_winners.py'
-    
-    # Build command line args for the script
-    cmd_args = [str(args.input_dir), str(args.model_path)]
-    if args.save:
-        cmd_args.append('--save')
-    
-    # Run the script
-    import sys
-    old_argv = sys.argv
-    try:
-        sys.argv = ['predict_winners.py'] + cmd_args
-        
-        import runpy
-        runpy.run_path(str(script_path), run_name='__main__')
-        
-        print(f"\n✓ Predictions generated")
-        if args.save:
-            print(f"✓ Saved to {args.output_path}")
-        
-        return 0
-        
-    except SystemExit as e:
-        return e.code if e.code else 0
-    finally:
-        sys.argv = old_argv
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
-
