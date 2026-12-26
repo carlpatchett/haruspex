@@ -42,12 +42,15 @@ services:
       - ./data/hydrated:/data/hydrated:ro
       - ./data/duckdb:/data/duckdb:ro
       - ./data/models:/data/models
+      - ./data/reports:/data/reports
     environment:
       - SPORT=${SPORT:-football}
       - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/haruspex.duckdb}
       - MOTHERDUCK_TOKEN=${MOTHERDUCK_TOKEN:-}
       - MODEL_OUTPUT_DIR=/data/models
       - MODEL_TYPE=${MODEL_TYPE:-all}
+      - CV_STRATEGY=${CV_STRATEGY:-walk_forward}
+      - ODDS_MODE=${ODDS_MODE:-blended}
       - N_SPLITS=${N_SPLITS:-5}
       - SEED=${SEED:-42}
       - FEATURE_GROUPS=${FEATURE_GROUPS:-}
@@ -59,10 +62,11 @@ services:
     container_name: haruspex-predictor
     volumes:
       - ./data/raw:/data/raw:ro
+      - ./data/duckdb:/data/duckdb:ro
       - ./data/models:/data/models:ro
       - ./data/predictions:/data/predictions
     environment:
-      - INPUT_DIR=/data/raw
+      - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/haruspex.duckdb}
       - MODEL_PATH=${MODEL_PATH:-/data/models/football_stacked.joblib}
       - OUTPUT_PATH=/data/predictions/predictions.json
       - STATUS_FILTER=${STATUS_FILTER:-scheduled}

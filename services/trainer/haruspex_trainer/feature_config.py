@@ -1,4 +1,4 @@
-"""Sport-aware feature group configuration for Haruspex Trainer."""
+"""Sport-aware feature group configuration with blended vs. fundamental odds mode."""
 
 from __future__ import annotations
 
@@ -7,33 +7,44 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from haruspex_shared.features import get_sport_config, get_sport_features
 
 
 class FeatureConfig:
-    """Manages per-sport feature selection by group or YAML/JSON config file."""
+    """Manages per-sport feature selection by group, YAML/JSON config, and odds mode."""
 
     def __init__(
         self,
         sport: str = "horse_racing",
         enabled_groups: list[str] | None = None,
         config_file: str | None = None,
+        odds_mode: str = "blended",
     ):
         self.sport = sport.strip().lower()
+        self.odds_mode = odds_mode.strip().lower()
+        if self.odds_mode not in {"blended", "fundamental"}:
+            raise ValueError(f"Unsupported odds_mode '{odds_mode}'. Expected 'blended' or 'fundamental'.")
+
         self.sport_config = get_sport_config(self.sport)
         self.feature_groups: dict[str, dict[str, Any]] = self.sport_config["feature_groups"]
 
         if config_file:
-            self.enabled_groups = self._load_from_file(config_file)
+            groups = self._load_from_file(config_file)
         elif enabled_groups:
-            self.enabled_groups = [g.strip() for g in enabled_groups if g.strip()]
+            groups = [g.strip() for g in enabled_groups if g.strip()]
         else:
-            self.enabled_groups = list(self.feature_groups.keys())
+            groups = list(self.feature_groups.keys())
 
-        invalid = set(self.enabled_groups) - set(self.feature_groups.keys())
+        if self.odds_mode == "fundamental":
+            groups = [g for g in groups if g != "market"]
+
+        invalid = set(groups) - set(self.feature_groups.keys())
         if invalid:
             raise ValueError(f"Invalid feature groups for sport '{self.sport}': {sorted(invalid)}")
+        if not groups:
+            raise ValueError(f"No feature groups remain enabled for sport '{self.sport}' (odds_mode='{self.odds_mode}')")
+
+        self.enabled_groups = groups
 
     def get_selected_features(self) -> list[str]:
         return get_sport_features(self.sport, self.enabled_groups)

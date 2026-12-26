@@ -1,8 +1,10 @@
 # Haruspex
 
-Polyglot (`.NET 10 LTS` + `Python 3.12`) **multi-sport predictive ML platform** for calibrated event outcome probabilities and market-odds value detection.
+[![CI](https://github.com/carlpatchett/haruspex/actions/workflows/ci.yml/badge.svg)](https://github.com/carlpatchett/haruspex/actions/workflows/ci.yml)
 
-Supports both **multi-entrant field sports** (e.g. `horse_racing`, 100+ chronological features) and **head-to-head match sports** (e.g. `football` 3-way `Home / Draw / Away` with dynamic Elo, rolling form, attack/defense, H2H, and market overround removal — extensible to Rugby, Tennis, and Cricket).
+Polyglot (`.NET 10 LTS` + `Python 3.12`) **multi-sport data engineering & predictive ML platform** for calibrated event outcome probabilities, walk-forward backtesting, and market-odds value detection.
+
+Supports both **multi-entrant field sports** (`horse_racing`, 100+ chronological features) and **head-to-head match sports** (`football` 3-way `Home / Draw / Away` with dynamic Elo, rolling form, attack/defense, H2H, and market overround removal — extensible to Rugby, Tennis, and Cricket).
 
 ## Architecture
 
@@ -10,77 +12,56 @@ Supports both **multi-entrant field sports** (e.g. `horse_racing`, 100+ chronolo
 flowchart LR
     P["Built-in Providers (football-csv, sample-racing)<br/>+ Local Gitignored Plugins (.scrapers/)"] --> S["services/scraper (.NET 10 LTS)"]
     S -->|"event_schema.json<br/>(pre_event vs post_event)"| Raw["data/raw (JSON)"]
-    Raw --> H["services/hydrator (Python 3.12)<br/>Anti-Leakage Chronological Engine"]
-    H -->|"Per-sport wide tables"| DB["DuckDB / MotherDuck"]
-    DB --> T["services/trainer (Python)<br/>Event-Grouped GroupKFold + True OOF Stacking"]
+    Raw --> H["haruspex-hydrator (Python 3.12)<br/>Anti-Leakage Chronological Engine"]
+    H -->|"hydrated_<sport> + state snapshots<br/>+ pipeline_runs lineage"| DB["DuckDB / MotherDuck"]
+    DB --> T["haruspex-trainer (Python)<br/>Walk-Forward CV + Temp Calibration + OOF Stacking"]
     T -->|"Self-contained .joblib bundles"| M["CatBoost / LightGBM / RF / Stacked"]
-    M --> Pr["services/predictor (Python)<br/>100%-Normalized Probs + Value Edge"]
+    DB -->|"O(upcoming) feature reads<br/>or state snapshot resume"| Pr["haruspex-predictor (Python)<br/>100%-Normalized Probs + Value Edge"]
+    M --> Pr
+    DB --> Bt["haruspex-backtest<br/>Calibration Bins + Flat / 0.25x Kelly"]
     Pr -->|"prediction_schema.json"| Out["data/predictions (JSON)"]
+    Bt -->|"backtest_schema.json + .md"| Rep["data/reports (JSON / Markdown)"]
 ```
 
-## Key Engineering Highlights
+## Platform & ML Engineering Highlights
 
-- **Structural Anti-Leakage:** Canonical `event_schema.json` separates `pre_event_attributes` / `metadata` from `post_event_stats` / outcomes. The chronological `HydrationEngine` strips all outcome and `post_event_stats` fields from the current event before invoking any sport plugin's `extract_features(...)`, only updating historical lookback state *after* feature extraction and never from `"scheduled"` unplayed events.
-- **Event-Grouped Cross-Validation & True OOF Stacking:** `GroupKFold` groups strictly by `event_id` (preventing same-event splits), fits `OrdinalEncoder(handle_unknown='use_encoded_value')` and numeric medians inside each fold, and trains fresh fold-level base models for out-of-fold meta-learner stacking.
-- **Pluggable `.NET 10` Ingestion Boundary:** Built-in offline/open providers (`football-csv`, `sample-racing`) run out of the box with zero warnings (`TreatWarningsAsErrors=true`), while site-specific scrapers stay cleanly gitignored under `.scrapers/`.
-- **Calibrated Multi-Sport Inference:** Normalizes probabilities to `100.00%` per event (`1-of-N` for racing; `Home / Draw / Away` for football), removes bookmaker overround, and ranks positive-edge (`model_prob - fair_market_prob`) and expected-value (`EV`) selections.
-
-## Repository Layout
-
-```text
-haruspex/
-├── Haruspex.sln                 # .NET 10 LTS solution (Scraper + xUnit tests)
-├── Makefile                     # build, test, demo-football, demo-racing, clean
-├── docker-compose.yml           # Multi-sport Docker Compose pipeline
-├── .github/workflows/ci.yml     # .NET 10 + Python 3.12 CI workflow
-├── shared/
-│   ├── schemas/                 # event_schema.json, hydrated_event_schema.json, prediction_schema.json
-│   ├── samples/                 # Bundled football-data.co.uk-format sample CSV (200 settled + 6 scheduled)
-│   └── python/                  # Installable `haruspex_shared` package + anti-leakage hydration plugins
-├── services/
-│   ├── scraper/                 # .NET 10 pluggable ingestion host (ISportIngestor)
-│   ├── hydrator/                # Chronological hydration CLI + DuckDB / MotherDuck store
-│   ├── trainer/                 # Multi-sport GroupKFold training & true OOF stacking CLI
-│   └── predictor/               # Multi-model calibrated probability & value-edge CLI
-├── tests/
-│   ├── Haruspex.Scraper.Tests/  # .NET 10 xUnit test suite
-│   └── python/                  # pytest unit, anti-leakage, training & E2E tests
-├── .scrapers/                   # Gitignored drop-in folder for local ISportIngestor plugins
-└── docs/
-    └── architecture.md          # Data contracts, anti-leakage design & adding new sports
-```
+- **Structural Anti-Leakage:** [event_schema.json](shared/schemas/event_schema.json) separates `pre_event_attributes` / `metadata` from `post_event_stats` / outcomes. `HydrationEngine` wipes outcomes and `post_event_stats` before calling any sport plugin's `extract_features(...)`, only updating historical lookback state *after* feature extraction and never from `"scheduled"` fixtures.
+- **DuckDB Feature Store, State Snapshots & Lineage:** `haruspex_hydrator` persists per-sport wide tables (`hydrated_horse_racing`, `hydrated_football`), serialized incremental lookback snapshots (`hydration_state_snapshots`), and run telemetry (`pipeline_runs`). `haruspex_predictor` reads pre-hydrated rows directly from DuckDB or hydrates brand-new fixtures in `O(upcoming_events)` using the persisted state snapshot—no `O(N_history)` raw JSON re-scans.
+- **Chronological Walk-Forward CV, Calibration & Backtesting:** `ChronologicalEventSplit` enforces `max(train_date) < min(val_date)` across expanding windows, fits fold-internal `OrdinalEncoder` + OOF temperature calibration (`T`), supports `--odds-mode fundamental` (non-circular pure-fundamental training) vs. `blended`, compares against the bookmaker implied-probability baseline (`market_log_loss`, `market_brier_score`, `ECE`), and runs flat-stake + fractional-Kelly out-of-sample backtests.
+- **Clean Polyglot Workspace & Strict CI Gates:** `.NET 10 LTS` (`TreatWarningsAsErrors=true`, xUnit) + 4 installable Python workspace packages (`haruspex-shared`, `haruspex-hydrator`, `haruspex-trainer`, `haruspex-predictor`) with zero `sys.path` hacks, enforced by `ruff`, `mypy`, `pytest`, and end-to-end demos in GitHub Actions.
 
 ## Quick Start
 
-### 1. Run Tests (`.NET 10` + `Python 3.12`)
+### 1. Install & Run Full Quality Gate (`.NET 10` + `Python 3.12`)
 
 ```bash
-# .NET 10 xUnit tests
+# .NET 10 build & xUnit tests
 dotnet test Haruspex.sln
 
-# Python 3.12 virtual environment & pytest suite
+# Python 3.12 workspace install, lint, type-check & pytest
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e shared/python pytest
-(cd services/hydrator && pip install -r requirements.txt)
-(cd services/trainer && pip install -r requirements.txt)
-(cd services/predictor && pip install -r requirements.txt)
-pytest tests/python -v
+pip install -e shared/python -e services/hydrator -e services/trainer -e services/predictor pytest ruff mypy types-PyYAML
+
+make lint
+make test-python
 ```
 
-### 2. End-to-End Multi-Sport Demos (Offline, Zero API Keys)
+### 2. End-to-End Multi-Sport Demos & Walk-Forward Backtests (Offline)
 
 ```bash
-# Football (3-way Home / Draw / Away from bundled football-data.co.uk CSV)
+# Football (380-match full season + 10 scheduled fixtures -> DuckDB -> Walk-Forward Train -> Predict -> Backtest)
 make demo-football
+make backtest-football
 
-# Horse Racing (N-entrant field win probabilities from deterministic generator)
+# Horse Racing (N-entrant field win probabilities -> DuckDB -> Walk-Forward Train -> Predict -> Backtest)
 make demo-racing
+make backtest-racing
 ```
 
 ### 3. Bring Your Own Historical Football CSV
 
-Download any league season CSV from `football-data.co.uk` and run:
+Download any league season CSV from `football-data.co.uk` and ingest it directly:
 
 ```bash
 dotnet run --project services/scraper -- \
@@ -89,11 +70,11 @@ dotnet run --project services/scraper -- \
   --output data/raw
 ```
 
-To plug in your own local scraper without committing site-specific code, see [`.scrapers/README.md`](.scrapers/README.md).
+To plug in a private local scraper without committing site-specific code, see [`.scrapers/README.md`](.scrapers/README.md).
 
 ## Documentation
 
-- [Architecture, Anti-Leakage Design & Extending to Rugby/Tennis/Cricket](docs/architecture.md)
+- [Architecture, DuckDB Lineage, Walk-Forward Calibration & Adding New Sports](docs/architecture.md)
 - [Custom Local Ingestion Plugins](.scrapers/README.md)
 - Service guides: [`services/scraper`](services/scraper/README.md), [`services/hydrator`](services/hydrator/README.md), [`services/trainer`](services/trainer/README.md), [`services/predictor`](services/predictor/README.md), [`shared`](shared/README.md)
 

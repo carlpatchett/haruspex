@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,10 +11,20 @@ import joblib
 import numpy as np
 import pandas as pd
 from catboost import Pool
-
+from haruspex_hydrator.store import load_envelopes_from_duckdb, load_state_snapshot
 from haruspex_shared.hydration.engine import HydrationEngine
 from haruspex_shared.models import normalize_raw_event, validate_prediction_dict
 from haruspex_shared.utils import safe_float
+
+
+def _apply_temperature(proba: np.ndarray, temperature: float) -> np.ndarray:
+    if temperature == 1.0:
+        return proba
+    clipped = np.clip(proba, 1e-7, 1.0 - 1e-7)
+    scaled_logits = np.log(clipped) / float(temperature)
+    shifted = scaled_logits - np.max(scaled_logits, axis=1, keepdims=True)
+    exp_vals = np.exp(shifted)
+    return np.asarray(exp_vals / np.sum(exp_vals, axis=1, keepdims=True), dtype=np.float64)
 
 
 def _transform_for_bundle(X: pd.DataFrame, prep: dict[str, Any], for_catboost: bool) -> pd.DataFrame:
@@ -51,6 +61,7 @@ def _transform_for_bundle(X: pd.DataFrame, prep: dict[str, Any], for_catboost: b
 def _predict_bundle(bundle: dict[str, Any], X: pd.DataFrame) -> np.ndarray:
     model_type = bundle["model_type"]
     task_type = bundle["task_type"]
+    temperature = float(bundle.get("temperature", 1.0))
 
     if model_type == "stacked":
         base_bundles = bundle["model"]["base_bundles"]
@@ -60,15 +71,18 @@ def _predict_bundle(bundle: dict[str, Any], X: pd.DataFrame) -> np.ndarray:
         for name in base_order:
             p = _predict_bundle(base_bundles[name], X)
             meta_cols.append(p[:, 1:2] if task_type == "field_binary" else p)
-        return np.asarray(meta_model.predict_proba(np.hstack(meta_cols)), dtype=np.float64)
+        raw_proba = np.asarray(meta_model.predict_proba(np.hstack(meta_cols)), dtype=np.float64)
+        return _apply_temperature(raw_proba, temperature)
 
     prep = bundle["preprocessor"]
     for_cb = model_type == "catboost"
     X_t = _transform_for_bundle(X, prep, for_catboost=for_cb)
     model = bundle["model"]
     if for_cb:
-        return np.asarray(model.predict_proba(Pool(X_t, cat_features=prep["cat_features"])), dtype=np.float64)
-    return np.asarray(model.predict_proba(X_t), dtype=np.float64)
+        raw_proba = np.asarray(model.predict_proba(Pool(X_t, cat_features=prep["cat_features"])), dtype=np.float64)
+    else:
+        raw_proba = np.asarray(model.predict_proba(X_t), dtype=np.float64)
+    return _apply_temperature(raw_proba, temperature)
 
 
 def _normalize_percentages(raw_probs: list[float]) -> list[float]:
@@ -79,7 +93,6 @@ def _normalize_percentages(raw_probs: list[float]) -> list[float]:
     else:
         arr = arr / total
     pcts = [round(float(x * 100.0), 2) for x in arr]
-    # Adjust largest entry by rounding residual so sum == 100.00 exactly
     if pcts:
         diff = round(100.0 - sum(pcts), 2)
         max_idx = int(np.argmax(pcts))
@@ -98,7 +111,17 @@ def _fair_market_probs(odds_list: list[float | None]) -> list[float | None]:
     return [round((x / overround) * 100.0, 2) for x in inv]
 
 
-def _load_input_envelopes(input_dir: str, sport: str, history_dir: str | None = None) -> list[dict[str, Any]]:
+def _load_input_envelopes(
+    sport: str,
+    input_dir: str | None = None,
+    duckdb_path: str | None = None,
+    history_dir: str | None = None,
+    status_filter: str = "all",
+) -> list[dict[str, Any]]:
+    # Fast Path 1: Read pre-hydrated events directly from DuckDB feature store (O(upcoming))
+    if duckdb_path and not input_dir:
+        return load_envelopes_from_duckdb(duckdb_path, sport, status_filter=status_filter)
+
     raw_events: list[dict[str, Any]] = []
     hydrated_envelopes: list[dict[str, Any]] = []
 
@@ -120,19 +143,25 @@ def _load_input_envelopes(input_dir: str, sport: str, history_dir: str | None = 
                     raw_events.append(ev)
 
     if raw_events:
-        # Deduplicate by event_id before chronological hydration
         dedup: dict[str, dict[str, Any]] = {}
         for ev in raw_events:
             dedup[ev["event_id"]] = ev
-        return HydrationEngine(sport).hydrate_events(list(dedup.values()))
+        # Fast Path 2: Hydrate only incoming raw events using persisted DuckDB state snapshot!
+        initial_state = load_state_snapshot(duckdb_path, sport) if (duckdb_path and not history_dir) else None
+        envelopes, _ = HydrationEngine(sport).hydrate_events_with_state(
+            list(dedup.values()),
+            initial_state=initial_state,
+        )
+        return envelopes
 
     return hydrated_envelopes
 
 
 def run_prediction_pipeline(
     model_paths: list[str],
-    input_dir: str,
     output_path: str,
+    input_dir: str | None = None,
+    duckdb_path: str | None = None,
     status_filter: str = "all",
     history_dir: str | None = None,
     min_edge_pct: float = 0.0,
@@ -141,6 +170,8 @@ def run_prediction_pipeline(
     bundles = [joblib.load(p) for p in model_paths]
     if not bundles:
         raise ValueError("At least one trained model bundle path is required")
+    if not input_dir and not duckdb_path:
+        raise ValueError("Either input_dir or duckdb_path must be provided")
 
     sport = str(bundles[0]["sport"]).lower()
     task_type = str(bundles[0]["task_type"])
@@ -149,7 +180,13 @@ def run_prediction_pipeline(
         if str(b["sport"]).lower() != sport:
             raise ValueError(f"Mixed sports across model bundles: {sport} vs {b['sport']}")
 
-    envelopes = _load_input_envelopes(input_dir, sport, history_dir=history_dir)
+    envelopes = _load_input_envelopes(
+        sport=sport,
+        input_dir=input_dir,
+        duckdb_path=duckdb_path,
+        history_dir=history_dir,
+        status_filter=status_filter,
+    )
     if status_filter != "all":
         envelopes = [e for e in envelopes if e.get("status") == status_filter]
 
@@ -163,6 +200,7 @@ def run_prediction_pipeline(
             continue
         feat_df = pd.DataFrame([r.get("features") or {} for r in rows])
 
+        outcomes: list[dict[str, Any]] = []
         if task_type == "field_binary":
             per_model_pcts: dict[str, list[float]] = {}
             for b in bundles:
@@ -177,7 +215,6 @@ def run_prediction_pipeline(
             odds_list = [safe_float(r.get("market_odds_decimal") or (r.get("features") or {}).get("sp_decimal")) for r in rows]
             fair_market = _fair_market_probs(odds_list)
 
-            outcomes = []
             for i, r in enumerate(rows):
                 sel = str(r.get("selection") or f"runner_{i+1}")
                 prob_pct = consensus_pcts[i]
@@ -199,7 +236,6 @@ def run_prediction_pipeline(
                 )
             outcomes.sort(key=lambda o: o["probability_pct"], reverse=True)
         else:
-            # Multiclass 1 row per event (e.g. football Home / Draw / Away)
             row0 = rows[0]
             feats0 = row0.get("features") or {}
             per_model_pcts = {}
@@ -225,7 +261,6 @@ def run_prediction_pipeline(
                 odds_list.append(val if val is not None and val >= 1.0 else None)
             fair_market = _fair_market_probs(odds_list)
 
-            outcomes = []
             for i, cls in enumerate(outcome_classes):
                 prob_pct = consensus_pcts[i]
                 odds_dec = odds_list[i]
@@ -281,7 +316,7 @@ def run_prediction_pipeline(
     value_edges.sort(key=lambda x: (x.get("edge_pct") or -999.0, x["probability_pct"]), reverse=True)
 
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "sport": sport,
         "models": model_names,
         "events": event_predictions,

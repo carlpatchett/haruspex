@@ -31,6 +31,11 @@ def validate_prediction_dict(prediction: dict[str, Any]) -> None:
     jsonschema.validate(instance=prediction, schema=_load_schema("prediction_schema.json"))
 
 
+def validate_backtest_dict(report: dict[str, Any]) -> None:
+    """Validate walk-forward backtest report against shared/schemas/backtest_schema.json."""
+    jsonschema.validate(instance=report, schema=_load_schema("backtest_schema.json"))
+
+
 def make_row_id(*parts: Any) -> int:
     """Deterministic positive 63-bit integer primary key for DuckDB rows."""
     key = "|".join(str(p or "").strip().lower() for p in parts)

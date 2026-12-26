@@ -1,15 +1,12 @@
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
-import pytest
-from sklearn.model_selection import GroupKFold
-
-from data_loader import load_training_data
-from duckdb_store import save_hydrated_to_duckdb
-from feature_config import FeatureConfig
+from haruspex_hydrator.store import save_hydrated_to_duckdb
 from haruspex_shared.hydration.engine import HydrationEngine
-from pipeline import predict_bundle_proba, train_model
+from haruspex_trainer.data_loader import load_training_data
+from haruspex_trainer.feature_config import FeatureConfig
+from haruspex_trainer.pipeline import predict_bundle_proba, train_model
+from sklearn.model_selection import GroupKFold
 
 
 def _build_racing_dataset(tmp_path: Path) -> Path:

@@ -1,11 +1,17 @@
 DOTNET ?= dotnet
 PYTHON ?= $(shell if [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
 PYTEST ?= $(shell if [ -x .venv/bin/pytest ]; then echo .venv/bin/pytest; else echo pytest; fi)
+RUFF ?= $(shell if [ -x .venv/bin/ruff ]; then echo .venv/bin/ruff; else echo ruff; fi)
+MYPY ?= $(shell if [ -x .venv/bin/mypy ]; then echo .venv/bin/mypy; else echo mypy; fi)
 
-.PHONY: build test test-dotnet test-python demo-racing demo-football clean
+.PHONY: build lint test test-dotnet test-python demo-racing demo-football backtest-football backtest-racing clean
 
 build:
 	$(DOTNET) build Haruspex.sln
+
+lint:
+	$(RUFF) check shared/python services tests/python
+	$(MYPY) --config-file pyproject.toml shared/python services
 
 test-dotnet:
 	$(DOTNET) test Haruspex.sln
@@ -13,7 +19,7 @@ test-dotnet:
 test-python:
 	$(PYTEST) tests/python -v
 
-test: test-dotnet test-python
+test: test-dotnet lint test-python
 
 demo-racing:
 	$(DOTNET) run --project services/scraper -- \
@@ -30,11 +36,12 @@ demo-racing:
 	$(PYTHON) services/trainer/trainer_cli.py \
 		--sport horse_racing \
 		--model-type all \
+		--cv-strategy walk_forward \
 		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-output-dir data/models \
 		--n-splits 4
 	$(PYTHON) services/predictor/predictor_cli.py \
-		--input-dir data/raw/horse_racing \
+		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-path data/models/horse_racing_stacked.joblib \
 		--output-path data/predictions/horse_racing_predictions.json \
 		--status-filter scheduled
@@ -52,14 +59,35 @@ demo-football:
 	$(PYTHON) services/trainer/trainer_cli.py \
 		--sport football \
 		--model-type all \
+		--cv-strategy walk_forward \
 		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-output-dir data/models \
 		--n-splits 4
 	$(PYTHON) services/predictor/predictor_cli.py \
-		--input-dir data/raw/football \
+		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-path data/models/football_stacked.joblib \
 		--output-path data/predictions/football_predictions.json \
 		--status-filter scheduled
 
+backtest-football:
+	$(PYTHON) services/trainer/backtest_cli.py \
+		--sport football \
+		--model-type random_forest \
+		--odds-mode fundamental \
+		--duckdb-path data/duckdb/haruspex.duckdb \
+		--n-splits 4 \
+		--output-json data/reports/football_backtest.json \
+		--output-markdown data/reports/football_backtest.md
+
+backtest-racing:
+	$(PYTHON) services/trainer/backtest_cli.py \
+		--sport horse_racing \
+		--model-type random_forest \
+		--odds-mode fundamental \
+		--duckdb-path data/duckdb/haruspex.duckdb \
+		--n-splits 4 \
+		--output-json data/reports/horse_racing_backtest.json \
+		--output-markdown data/reports/horse_racing_backtest.md
+
 clean:
-	rm -rf data/raw data/hydrated data/duckdb data/models data/predictions
+	rm -rf data/raw data/hydrated data/duckdb data/models data/predictions data/reports

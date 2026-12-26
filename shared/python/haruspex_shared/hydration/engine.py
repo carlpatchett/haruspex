@@ -65,6 +65,15 @@ class HydrationEngine:
 
     def hydrate_events(self, raw_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Hydrate a collection of events strictly chronologically with structural anti-leakage."""
+        envelopes, _ = self.hydrate_events_with_state(raw_events)
+        return envelopes
+
+    def hydrate_events_with_state(
+        self,
+        raw_events: list[dict[str, Any]],
+        initial_state: Any | None = None,
+    ) -> tuple[list[dict[str, Any]], Any]:
+        """Hydrate events chronologically starting from optional persisted state, returning (envelopes, final_state)."""
         normalized = [normalize_raw_event(ev, default_sport=self.sport) for ev in raw_events]
         filtered = [ev for ev in normalized if str(ev.get("sport", "")).lower() == self.sport]
 
@@ -76,7 +85,7 @@ class HydrationEngine:
             )
         )
 
-        state = self.plugin.create_state()
+        state = copy.deepcopy(initial_state) if initial_state is not None else self.plugin.create_state()
         hydrated_envelopes: list[dict[str, Any]] = []
 
         # Process date-by-date so same-day events never see earlier same-day settlements
@@ -113,7 +122,7 @@ class HydrationEngine:
                 if raw_event.get("status") == "completed" and raw_event.get("winning_outcome") is not None:
                     self.plugin.update_state(raw_event, state)
 
-        return hydrated_envelopes
+        return hydrated_envelopes, state
 
 
 def _create_default_plugin(sport: str) -> SportHydrationPlugin:

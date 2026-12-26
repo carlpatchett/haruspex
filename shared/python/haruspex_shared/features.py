@@ -254,10 +254,15 @@ SPORT_CONFIGS: dict[str, dict[str, Any]] = {
                     "h2h_goal_diff_avg",
                 ],
             },
-            "context_market": {
-                "description": "Division context and fair bookmaker implied probabilities",
+            "context": {
+                "description": "Competition and division context",
                 "features": [
                     "division",
+                ],
+            },
+            "market": {
+                "description": "Bookmaker odds and fair overround-adjusted implied probabilities",
+                "features": [
                     "market_odds_home",
                     "market_odds_draw",
                     "market_odds_away",

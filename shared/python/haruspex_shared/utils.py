@@ -5,10 +5,10 @@ from __future__ import annotations
 import math
 import re
 from datetime import datetime
-from typing import Any, Optional, Union
+from typing import Any
 
 
-def parse_date(date_str: Union[str, None]) -> Optional[datetime]:
+def parse_date(date_str: str | None) -> datetime | None:
     """Parse YYYY-MM-DD or ISO-8601 date string into a datetime."""
     if not date_str:
         return None
@@ -24,7 +24,7 @@ def parse_date(date_str: Union[str, None]) -> Optional[datetime]:
             return None
 
 
-def normalize(name: Union[str, None]) -> Optional[str]:
+def normalize(name: str | None) -> str | None:
     """Normalize an entity string for consistent matching."""
     if not name:
         return None
@@ -32,7 +32,7 @@ def normalize(name: Union[str, None]) -> Optional[str]:
     return cleaned if cleaned else None
 
 
-def sp_to_decimal(sp_str: Union[str, float, int, None]) -> Optional[float]:
+def sp_to_decimal(sp_str: str | float | int | None) -> float | None:
     """Convert Starting Price / odds string to decimal odds.
 
     Supports fractional odds ("5/2"), favourite/joint-favourite/co-favourite
@@ -77,7 +77,7 @@ def sp_to_decimal(sp_str: Union[str, float, int, None]) -> Optional[float]:
         return None
 
 
-def parse_distance_beaten(dist_str: Union[str, float, int, None]) -> Optional[float]:
+def parse_distance_beaten(dist_str: str | float | int | None) -> float | None:
     """Parse distance beaten string to lengths."""
     if dist_str is None:
         return None
@@ -146,7 +146,7 @@ def parse_distance_beaten(dist_str: Union[str, float, int, None]) -> Optional[fl
     return None
 
 
-def parse_weight(w: Union[str, int, float, None]) -> Optional[int]:
+def parse_weight(w: str | int | float | None) -> int | None:
     """Parse stone-lbs weight string ('9-2' -> 128 lbs) or integer lbs."""
     if w is None:
         return None
@@ -164,7 +164,7 @@ def parse_weight(w: Union[str, int, float, None]) -> Optional[int]:
     return safe_int(s)
 
 
-def extract_classgrade_num(s: Union[str, None]) -> int:
+def extract_classgrade_num(s: str | None) -> int:
     """Extract numeric race class (1-7). Group/Grade/Listed map to their grade or 1."""
     if not s:
         return -1
@@ -177,7 +177,7 @@ def extract_classgrade_num(s: Union[str, None]) -> int:
     return -1
 
 
-def extract_prize_money(s: Union[str, int, float, None]) -> int:
+def extract_prize_money(s: str | int | float | None) -> int:
     """Extract integer prize money from '£25,000', '34753', or numeric values."""
     if s is None:
         return -1
@@ -196,7 +196,7 @@ def extract_prize_money(s: Union[str, int, float, None]) -> int:
     return -1
 
 
-def parse_race_distance(distance_str: Union[str, None]) -> float:
+def parse_race_distance(distance_str: str | None) -> float:
     """Convert distance string like '1m 2f' to total furlongs."""
     if not distance_str:
         return 0.0
@@ -226,7 +226,7 @@ def parse_section_label(label: str, total_f: float) -> tuple[float, float]:
     return start, end
 
 
-def safe_float(val: Any) -> Optional[float]:
+def safe_float(val: Any) -> float | None:
     if val is None or isinstance(val, bool):
         return None
     try:
@@ -238,7 +238,7 @@ def safe_float(val: Any) -> Optional[float]:
         return None
 
 
-def safe_int(val: Any) -> Optional[int]:
+def safe_int(val: Any) -> int | None:
     if val is None or isinstance(val, bool):
         return None
     try:
@@ -250,7 +250,7 @@ def safe_int(val: Any) -> Optional[int]:
         return None
 
 
-def safe_bool(val: Any) -> Optional[bool]:
+def safe_bool(val: Any) -> bool | None:
     if val is None:
         return None
     if isinstance(val, bool):

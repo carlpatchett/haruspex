@@ -19,7 +19,7 @@ jobs:
         run: dotnet test Haruspex.sln --configuration Release
 
   python-and-e2e:
-    name: Python 3.12 Unit Tests & Multi-Sport E2E Smoke
+    name: Python 3.12 Lint, Types, Unit Tests & Multi-Sport E2E
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,19 +31,21 @@ jobs:
           python-version: "3.12"
       - name: Install system OpenMP runtime for LightGBM
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgomp1
-      - name: Install Python dependencies
+      - name: Install Python workspace packages & dev tools
         run: |
           python -m pip install --upgrade pip
-          pip install -e shared/python
-          (cd services/hydrator && pip install -r requirements.txt)
-          (cd services/trainer && pip install -r requirements.txt)
-          (cd services/predictor && pip install -r requirements.txt)
-          pip install pytest
+          pip install -e shared/python -e services/hydrator -e services/trainer -e services/predictor pytest ruff mypy types-PyYAML
+      - name: Lint & Type Check (ruff + mypy)
+        run: |
+          ruff check shared/python services tests/python
+          mypy --config-file pyproject.toml shared/python services
       - name: Build .NET 10 Scraper
         run: dotnet build Haruspex.sln
-      - name: Run Python Unit & E2E Tests
+      - name: Run Python Unit, Platform & E2E Tests
         run: pytest tests/python -v
-      - name: Run End-to-End Football & Horse Racing Demos
+      - name: Run End-to-End Football, Horse Racing & Walk-Forward Backtest
         run: |
           make demo-football PYTHON=python
+          make backtest-football PYTHON=python
           make demo-racing PYTHON=python
+          make backtest-racing PYTHON=python

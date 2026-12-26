@@ -3,10 +3,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from haruspex_hydrator.cli import hydrate_directory
+from haruspex_predictor.engine import run_prediction_pipeline
 from haruspex_shared.models import validate_prediction_dict
-from hydrator_cli import hydrate_directory
-from predictor_engine import run_prediction_pipeline
-from pipeline import train_model
+from haruspex_trainer.pipeline import train_model
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOTNET_BIN = shutil.which("dotnet") or "dotnet"
@@ -87,7 +87,7 @@ def test_e2e_football_pipeline_normalizes_3way_probabilities(tmp_path: Path):
 
     # 2. Hydrate chronologically -> DuckDB
     counts = hydrate_directory(str(raw_dir), str(hyd_dir), str(db_path), sport="football", mode="both")
-    assert counts["football"] == 206
+    assert counts["football"] == 390
 
     # 3. Train CatBoost + LightGBM + Stacked ensemble
     cb = train_model("football", "catboost", str(db_path), str(model_dir), n_splits=3, seed=42)
@@ -97,17 +97,17 @@ def test_e2e_football_pipeline_normalizes_3way_probabilities(tmp_path: Path):
     assert Path(lgb["model_path"]).exists()
     assert Path(stk["model_path"]).exists()
 
-    # 4. Predict upcoming scheduled fixtures using multi-model consensus
+    # 4. Predict upcoming scheduled fixtures directly from DuckDB using multi-model consensus
     payload = run_prediction_pipeline(
         model_paths=[cb["model_path"], lgb["model_path"], stk["model_path"]],
-        input_dir=str(raw_dir),
+        duckdb_path=str(db_path),
         output_path=str(pred_path),
         status_filter="scheduled",
     )
     validate_prediction_dict(payload)
     assert pred_path.exists()
     assert payload["sport"] == "football"
-    assert len(payload["events"]) == 6
+    assert len(payload["events"]) == 10
     for ev in payload["events"]:
         assert ev["status"] == "scheduled"
         assert len(ev["outcomes"]) == 3

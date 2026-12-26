@@ -11,19 +11,20 @@ Haruspex separates high-throughput event ingestion (`.NET 10 LTS`) from analytic
      - `football-csv`: parses standard `football-data.co.uk` CSVs (settled + scheduled upcoming rows).
      - `sample-racing`: deterministic multi-week horse racing generator (`--option include_upcoming=true`).
    - Gitignored `.scrapers/` folder automatically compiled when present locally.
-2. **Chronological Anti-Leakage Hydration (`haruspex_shared.hydration` + `services/hydrator`):**
+2. **Chronological Anti-Leakage Hydration (`haruspex_shared.hydration` + `haruspex_hydrator`):**
    - Sorts events strictly by `(date, start_time, event_id)` and processes date-by-date.
    - **Structural Anti-Leakage Guard (`strip_outcome_for_hydration`):** wipes `winning_outcome` and every participant's `won`, `outcome_rank`, `outcome_status`, `score`, and `post_event_stats` *before* calling `plugin.extract_features(...)`.
    - Updates historical lookback state *after* feature extraction and *only* for `status == "completed"` events.
-   - Persists per-sport wide tables (`hydrated_horse_racing`, `hydrated_football`) into local DuckDB with idempotent upserts and optional two-stage MotherDuck sync (`md:...`).
-3. **Training (`services/trainer`):**
+   - Persists per-sport wide tables (`hydrated_horse_racing`, `hydrated_football`), serialized lookback snapshots (`hydration_state_snapshots`), and execution telemetry (`pipeline_runs`) into local DuckDB with idempotent upserts and optional two-stage MotherDuck sync (`md:...`).
+3. **Training & Walk-Forward Backtesting (`haruspex_trainer`):**
    - Supports both **`field_binary`** (`1` row per entrant, normalized across `event_id`) and **`multiclass`** (`1` row per match, native `K`-way probabilities).
-   - `GroupKFold` groups strictly by `event_id`.
-   - Fits `OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)` and numeric medians strictly inside each CV fold.
-   - True out-of-fold stacking (`--model-type stacked`) trains fresh fold clones of CatBoost, LightGBM, and Random Forest to generate genuine OOF meta-features before fitting the `LogisticRegression` meta-learner.
-   - Saves self-contained `.joblib` `ModelBundle` artifacts (zero cross-service pickle dependencies).
-4. **Inference (`services/predictor`):**
-   - Loads one or more `.joblib` `ModelBundle`s and shares the exact `HydrationEngine` from `haruspex_shared` so train/serve feature definitions cannot skew.
+   - Default **`ChronologicalEventSplit`** enforces `max(train_date) < min(val_date)` across expanding chronological windows (with `GroupKFold` available via `--cv-strategy group_kfold`).
+   - Fits `OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)` and numeric medians strictly inside each CV fold, plus post-hoc OOF temperature calibration (`T`) and bookmaker-baseline scoring (`market_log_loss`, `market_brier_score`, `ECE`).
+   - Supports `--odds-mode fundamental` (excludes `"market"` features for non-circular edge discovery) and `--odds-mode blended`.
+   - Includes `haruspex-backtest` (`backtest_cli.py`) generating `backtest_schema.json` + Markdown calibration & flat/0.25x-Kelly staking scorecards.
+4. **Fast DuckDB-Backed Inference (`haruspex_predictor`):**
+   - Loads one or more self-contained `.joblib` `ModelBundle`s (`haruspex-predict` / `predictor_cli.py`).
+   - Supports `O(upcoming_events)` inference directly from DuckDB (`--duckdb-path`) or incremental snapshot hydration (`--duckdb-path` + `--input-dir` with only new upcoming fixtures).
    - Normalizes probabilities to `100.00%` per event, removes bookmaker overround proportionally, computes `edge_pct` and `expected_value`, and validates output against `shared/schemas/prediction_schema.json`.
 
 ## Adding a New Sport (Rugby, Tennis, Cricket, etc.)

@@ -3,7 +3,13 @@
 __version__ = "0.2.0"
 
 from .features import SPORT_CONFIGS, get_sport_config
-from .models import make_row_id, normalize_raw_event, validate_event_dict, validate_prediction_dict
+from .models import (
+    make_row_id,
+    normalize_raw_event,
+    validate_backtest_dict,
+    validate_event_dict,
+    validate_prediction_dict,
+)
 from .utils import (
     extract_classgrade_num,
     extract_prize_money,
@@ -24,6 +30,7 @@ __all__ = [
     "get_sport_config",
     "make_row_id",
     "normalize_raw_event",
+    "validate_backtest_dict",
     "validate_event_dict",
     "validate_prediction_dict",
     "extract_classgrade_num",

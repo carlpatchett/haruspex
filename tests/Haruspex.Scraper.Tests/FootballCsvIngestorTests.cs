@@ -49,9 +49,9 @@ public sealed class FootballCsvIngestorTests
 
         await ingestor.IngestAsync(request, writer);
 
-        Assert.Equal(206, writer.Events.Count);
-        Assert.Equal(200, writer.Events.Count(e => e.Status == "completed"));
-        Assert.Equal(6, writer.Events.Count(e => e.Status == "scheduled"));
+        Assert.Equal(390, writer.Events.Count);
+        Assert.Equal(380, writer.Events.Count(e => e.Status == "completed"));
+        Assert.Equal(10, writer.Events.Count(e => e.Status == "scheduled"));
 
         var completed = writer.Events.First(e => e.Status == "completed");
         Assert.Equal("football", completed.Sport);

@@ -1,9 +1,9 @@
-"""Multi-sport GroupKFold training, fold-internal preprocessing, and true OOF stacking."""
+"""Multi-sport walk-forward / GroupKFold training, probability calibration, and true OOF stacking."""
 
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,23 +12,23 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier, Pool
+from haruspex_shared.features import get_sport_config
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, brier_score_loss, log_loss, roc_auc_score
 from sklearn.model_selection import GroupKFold
-from sklearn.preprocessing import OrdinalEncoder, StandardScaler
+from sklearn.preprocessing import OrdinalEncoder
 
-from haruspex_shared.features import get_sport_config
-
-from data_loader import load_training_data
-from feature_config import FeatureConfig
+from .calibration import apply_temperature, compute_ece, fit_temperature, normalize_field_event_probs
+from .data_loader import load_training_data
+from .feature_config import FeatureConfig
+from .splits import ChronologicalEventSplit
 
 
 def fit_preprocessor(
     X_train: pd.DataFrame,
     feature_cols: list[str],
     cat_features: list[str],
-    scale_numeric: bool = False,
 ) -> dict[str, Any]:
     """Fit categorical OrdinalEncoder and numeric medians strictly on a training split."""
     num_features = [c for c in feature_cols if c not in cat_features]
@@ -49,30 +49,12 @@ def fit_preprocessor(
         cat_df = X_train[cat_features].fillna("Unknown").astype(str)
         ordinal_encoder.fit(cat_df)
 
-    scaler = None
-    if scale_numeric:
-        X_encoded = transform_features(
-            X_train,
-            {
-                "features": feature_cols,
-                "cat_features": cat_features,
-                "num_features": num_features,
-                "num_medians": num_medians,
-                "ordinal_encoder": ordinal_encoder,
-                "scaler": None,
-            },
-            for_catboost=False,
-        )
-        scaler = StandardScaler()
-        scaler.fit(X_encoded.to_numpy(dtype=np.float64))
-
     return {
         "features": list(feature_cols),
         "cat_features": list(cat_features),
         "num_features": num_features,
         "num_medians": num_medians,
         "ordinal_encoder": ordinal_encoder,
-        "scaler": scaler,
     }
 
 
@@ -81,7 +63,7 @@ def transform_features(
     preprocessor: dict[str, Any],
     for_catboost: bool = False,
 ) -> pd.DataFrame:
-    """Transform a feature DataFrame using a fitted preprocessor without leaking or failing on unseen labels."""
+    """Transform a feature DataFrame using a fitted preprocessor without fragmentation or label crashes."""
     feature_cols: list[str] = preprocessor["features"]
     cat_features: list[str] = preprocessor["cat_features"]
     num_features: list[str] = preprocessor["num_features"]
@@ -117,8 +99,9 @@ def _build_base_estimator(model_type: str, task_type: str, n_classes: int, seed:
         loss = "MultiClass" if task_type == "multiclass" else "Logloss"
         return CatBoostClassifier(
             iterations=250,
-            learning_rate=0.05,
-            depth=6,
+            learning_rate=0.04,
+            depth=5,
+            l2_leaf_reg=5.0,
             loss_function=loss,
             random_seed=seed,
             verbose=0,
@@ -129,23 +112,32 @@ def _build_base_estimator(model_type: str, task_type: str, n_classes: int, seed:
             return lgb.LGBMClassifier(
                 objective="multiclass",
                 num_class=n_classes,
-                n_estimators=200,
-                learning_rate=0.05,
+                n_estimators=150,
+                learning_rate=0.03,
+                min_child_samples=10,
+                subsample=0.8,
+                colsample_bytree=0.8,
+                reg_lambda=1.0,
                 random_state=seed,
                 verbosity=-1,
             )
         return lgb.LGBMClassifier(
             objective="binary",
-            n_estimators=200,
-            learning_rate=0.05,
+            n_estimators=150,
+            learning_rate=0.03,
+            min_child_samples=10,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            reg_lambda=1.0,
             random_state=seed,
             verbosity=-1,
         )
     if model_type == "random_forest":
+        # Avoid class_weight="balanced" so predicted probabilities remain calibrated to empirical priors
         return RandomForestClassifier(
             n_estimators=200,
+            min_samples_leaf=5,
             random_state=seed,
-            class_weight="balanced",
             n_jobs=-1,
         )
     raise ValueError(f"Unsupported base model_type: {model_type}")
@@ -162,20 +154,19 @@ def _fit_and_predict_base(
     cat_features: list[str],
     seed: int,
 ) -> tuple[Any, dict[str, Any], np.ndarray | None]:
-    prep = fit_preprocessor(X_train, feature_cols, cat_features, scale_numeric=False)
+    prep = fit_preprocessor(X_train, feature_cols, cat_features)
     for_cb = model_type == "catboost"
     X_tr = transform_features(X_train, prep, for_catboost=for_cb)
     est = _build_base_estimator(model_type, task_type, n_classes, seed)
 
     if for_cb:
         tr_pool = Pool(X_tr, y_train, cat_features=cat_features)
+        est.fit(tr_pool)
         if X_val is not None:
             X_va = transform_features(X_val, prep, for_catboost=True)
             va_pool = Pool(X_va, cat_features=cat_features)
-            est.fit(tr_pool)
             proba = np.asarray(est.predict_proba(va_pool), dtype=np.float64)
             return est, prep, proba
-        est.fit(tr_pool)
         return est, prep, None
 
     est.fit(X_tr, y_train)
@@ -187,9 +178,10 @@ def _fit_and_predict_base(
 
 
 def predict_bundle_proba(bundle: dict[str, Any], X: pd.DataFrame) -> np.ndarray:
-    """Predict class probabilities from any serialized Haruspex ModelBundle."""
+    """Predict calibrated class probabilities from any serialized Haruspex ModelBundle."""
     model_type = bundle["model_type"]
     task_type = bundle["task_type"]
+    temperature = float(bundle.get("temperature", 1.0))
 
     if model_type == "stacked":
         base_bundles: dict[str, dict[str, Any]] = bundle["model"]["base_bundles"]
@@ -198,12 +190,9 @@ def predict_bundle_proba(bundle: dict[str, Any], X: pd.DataFrame) -> np.ndarray:
         meta_cols = []
         for name in base_order:
             p = predict_bundle_proba(base_bundles[name], X)
-            if task_type == "field_binary":
-                meta_cols.append(p[:, 1:2])
-            else:
-                meta_cols.append(p)
-        meta_X = np.hstack(meta_cols)
-        return np.asarray(meta_model.predict_proba(meta_X), dtype=np.float64)
+            meta_cols.append(p[:, 1:2] if task_type == "field_binary" else p)
+        raw_proba = np.asarray(meta_model.predict_proba(np.hstack(meta_cols)), dtype=np.float64)
+        return apply_temperature(raw_proba, temperature)
 
     prep = bundle["preprocessor"]
     for_cb = model_type == "catboost"
@@ -211,44 +200,10 @@ def predict_bundle_proba(bundle: dict[str, Any], X: pd.DataFrame) -> np.ndarray:
     model = bundle["model"]
     if for_cb:
         pool = Pool(X_t, cat_features=prep["cat_features"])
-        return np.asarray(model.predict_proba(pool), dtype=np.float64)
-    return np.asarray(model.predict_proba(X_t), dtype=np.float64)
-
-
-def _compute_metrics(
-    y_true: np.ndarray,
-    proba: np.ndarray,
-    groups: pd.Series,
-    task_type: str,
-    n_classes: int,
-) -> dict[str, float]:
-    labels = list(range(n_classes))
-    ll = float(log_loss(y_true, np.clip(proba, 1e-7, 1.0 - 1e-7), labels=labels))
-    preds = np.argmax(proba, axis=1)
-    acc = float(accuracy_score(y_true, preds))
-
-    metrics: dict[str, float] = {"log_loss": round(ll, 5), "accuracy": round(acc, 5)}
-
-    if task_type == "field_binary":
-        pos = proba[:, 1]
-        metrics["brier_score"] = round(float(brier_score_loss(y_true, pos)), 5)
-        if len(np.unique(y_true)) == 2:
-            metrics["roc_auc"] = round(float(roc_auc_score(y_true, pos)), 5)
-        # Event top-1 accuracy: did highest-probability entrant in each event win?
-        ev_df = pd.DataFrame({"event_id": groups.values, "y": y_true, "p": pos})
-        top_hits = []
-        for _, grp in ev_df.groupby("event_id"):
-            if grp["y"].sum() > 0:
-                best_idx = grp["p"].idxmax()
-                top_hits.append(int(grp.loc[best_idx, "y"] == 1))
-        if top_hits:
-            metrics["event_top1_accuracy"] = round(float(np.mean(top_hits)), 5)
+        raw_proba = np.asarray(model.predict_proba(pool), dtype=np.float64)
     else:
-        y_onehot = np.eye(n_classes)[y_true]
-        metrics["brier_score"] = round(float(np.mean(np.sum((proba - y_onehot) ** 2, axis=1))), 5)
-        if len(np.unique(y_true)) == n_classes:
-            metrics["roc_auc_ovr"] = round(float(roc_auc_score(y_true, proba, multi_class="ovr")), 5)
-    return metrics
+        raw_proba = np.asarray(model.predict_proba(X_t), dtype=np.float64)
+    return apply_temperature(raw_proba, temperature)
 
 
 def _align_proba(proba: np.ndarray, est_classes: np.ndarray, n_classes: int) -> np.ndarray:
@@ -260,8 +215,119 @@ def _align_proba(proba: np.ndarray, est_classes: np.ndarray, n_classes: int) -> 
         if 0 <= cls_int < n_classes:
             aligned[:, cls_int] = proba[:, col_idx]
     row_sums = aligned.sum(axis=1, keepdims=True)
-    aligned = np.where(row_sums > 0, aligned / row_sums, 1.0 / n_classes)
-    return aligned
+    return np.where(row_sums > 0, aligned / row_sums, 1.0 / n_classes)
+
+
+def _compute_market_baseline(
+    y_true: np.ndarray,
+    groups: pd.Series,
+    meta_df: pd.DataFrame | None,
+    task_type: str,
+    n_classes: int,
+) -> dict[str, float | None]:
+    if meta_df is None or meta_df.empty:
+        return {"market_log_loss": None, "market_brier_score": None}
+
+    if task_type == "field_binary":
+        odds_col = "market_odds_decimal" if "market_odds_decimal" in meta_df.columns else (
+            "sp_decimal" if "sp_decimal" in meta_df.columns else None
+        )
+        if odds_col is None:
+            return {"market_log_loss": None, "market_brier_score": None}
+        odds = pd.to_numeric(meta_df[odds_col], errors="coerce").to_numpy(dtype=np.float64)
+        valid = np.isfinite(odds) & (odds >= 1.0)
+        if not valid.all():
+            return {"market_log_loss": None, "market_brier_score": None}
+        inv = 1.0 / odds
+        mkt_p = normalize_field_event_probs(inv, groups)
+        ll = float(log_loss(y_true, np.clip(mkt_p, 1e-7, 1.0 - 1e-7), labels=[0, 1]))
+        brier = float(brier_score_loss(y_true, mkt_p))
+        return {"market_log_loss": round(ll, 5), "market_brier_score": round(brier, 5)}
+
+    req = ("market_odds_home", "market_odds_draw", "market_odds_away")
+    if n_classes != 3 or not all(c in meta_df.columns for c in req):
+        return {"market_log_loss": None, "market_brier_score": None}
+    odds_mat = np.column_stack([pd.to_numeric(meta_df[c], errors="coerce").to_numpy(dtype=np.float64) for c in req])
+    if not (np.isfinite(odds_mat).all() and (odds_mat >= 1.0).all()):
+        return {"market_log_loss": None, "market_brier_score": None}
+    inv = 1.0 / odds_mat
+    mkt_probs = inv / inv.sum(axis=1, keepdims=True)
+    ll = float(log_loss(y_true, np.clip(mkt_probs, 1e-7, 1.0 - 1e-7), labels=list(range(n_classes))))
+    y_oh = np.eye(n_classes)[y_true]
+    brier = float(np.mean(np.sum((mkt_probs - y_oh) ** 2, axis=1)))
+    return {"market_log_loss": round(ll, 5), "market_brier_score": round(brier, 5)}
+
+
+def _compute_metrics(
+    y_true: np.ndarray,
+    proba: np.ndarray,
+    groups: pd.Series,
+    task_type: str,
+    n_classes: int,
+    meta_df: pd.DataFrame | None = None,
+) -> dict[str, Any]:
+    labels = list(range(n_classes))
+    market_stats = _compute_market_baseline(y_true, groups, meta_df, task_type, n_classes)
+
+    if task_type == "field_binary":
+        pos_norm = normalize_field_event_probs(proba[:, 1], groups)
+        ll = float(log_loss(y_true, np.clip(pos_norm, 1e-7, 1.0 - 1e-7), labels=[0, 1]))
+        brier = float(brier_score_loss(y_true, pos_norm))
+        ece = compute_ece(pos_norm, y_true)
+        ev_df = pd.DataFrame({"event_id": groups.values, "y": y_true, "p": pos_norm})
+        top_hits = []
+        for _, grp in ev_df.groupby("event_id"):
+            if grp["y"].sum() > 0:
+                best_idx = grp["p"].idxmax()
+                top_hits.append(int(grp.loc[best_idx, "y"] == 1))
+        top1_acc = float(np.mean(top_hits)) if top_hits else 0.0
+        metrics: dict[str, Any] = {
+            "log_loss": round(ll, 5),
+            "event_normalized_log_loss": round(ll, 5),
+            "brier_score": round(brier, 5),
+            "ece": ece,
+            "accuracy": round(float(accuracy_score(y_true, (pos_norm >= 0.5).astype(int))), 5),
+            "event_top1_accuracy": round(top1_acc, 5),
+            **market_stats,
+        }
+        if len(np.unique(y_true)) == 2:
+            metrics["roc_auc"] = round(float(roc_auc_score(y_true, pos_norm)), 5)
+        return metrics
+
+    ll = float(log_loss(y_true, np.clip(proba, 1e-7, 1.0 - 1e-7), labels=labels))
+    preds = np.argmax(proba, axis=1)
+    acc = float(accuracy_score(y_true, preds))
+    y_onehot = np.eye(n_classes)[y_true]
+    brier = float(np.mean(np.sum((proba - y_onehot) ** 2, axis=1)))
+    ece = compute_ece(proba.reshape(-1), y_onehot.reshape(-1))
+    metrics = {
+        "log_loss": round(ll, 5),
+        "brier_score": round(brier, 5),
+        "ece": ece,
+        "accuracy": round(acc, 5),
+        **market_stats,
+    }
+    if len(np.unique(y_true)) == n_classes:
+        metrics["roc_auc_ovr"] = round(float(roc_auc_score(y_true, proba, multi_class="ovr")), 5)
+    return metrics
+
+
+def _get_cv_splits(
+    X: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+    meta_df: pd.DataFrame,
+    n_splits: int,
+    cv_strategy: str,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    if cv_strategy == "walk_forward":
+        event_dates = meta_df["event_date"] if "event_date" in meta_df.columns else None
+        splitter = ChronologicalEventSplit(n_splits=n_splits)
+        return list(splitter.split(X, y, groups, event_dates=event_dates))
+    if cv_strategy == "group_kfold":
+        eff = min(n_splits, int(groups.nunique()))
+        return list(GroupKFold(n_splits=eff).split(X, y, groups))
+    raise ValueError(f"Unsupported cv_strategy '{cv_strategy}'. Expected 'walk_forward' or 'group_kfold'.")
 
 
 def train_model(
@@ -272,8 +338,9 @@ def train_model(
     n_splits: int = 5,
     seed: int = 42,
     feature_config: FeatureConfig | None = None,
+    cv_strategy: str = "walk_forward",
 ) -> dict[str, Any]:
-    """Train a single model or true OOF stacked ensemble for a sport and persist a ModelBundle .joblib."""
+    """Train a calibrated single model or true OOF stacked ensemble and persist a ModelBundle .joblib."""
     sport_key = sport.strip().lower()
     cfg = get_sport_config(sport_key)
     task_type: str = cfg["task_type"]
@@ -281,29 +348,34 @@ def train_model(
     n_classes = len(outcome_classes)
     fc = feature_config or FeatureConfig(sport=sport_key)
 
-    X, y, groups, feature_cols, cat_features, _ = load_training_data(source, sport_key, fc)
+    X, y, groups, feature_cols, cat_features, meta_df = load_training_data(source, sport_key, fc)
     n_unique_events = int(groups.nunique())
-    effective_splits = min(n_splits, n_unique_events)
-    if effective_splits < 2:
-        raise ValueError(f"Need at least 2 distinct events for GroupKFold CV; found {n_unique_events}")
+    if n_unique_events < 2:
+        raise ValueError(f"Need at least 2 distinct events for CV; found {n_unique_events}")
 
-    gkf = GroupKFold(n_splits=effective_splits)
+    splits = _get_cv_splits(X, y, groups, meta_df, n_splits=n_splits, cv_strategy=cv_strategy)
+    if not splits:
+        raise ValueError("CV splitter produced zero folds")
+
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
+    covered_mask = np.zeros(len(X), dtype=bool)
+    for _, val_idx in splits:
+        covered_mask[val_idx] = True
 
     if model_type == "stacked":
         base_order = ["catboost", "lightgbm", "random_forest"]
         col_width = 1 if task_type == "field_binary" else n_classes
         oof_meta = np.zeros((len(X), len(base_order) * col_width), dtype=np.float64)
 
-        # True out-of-fold base predictions (fresh base models fitted inside every fold!)
-        for train_idx, val_idx in gkf.split(X, y, groups):
+        for train_idx, val_idx in splits:
             X_tr, X_va = X.iloc[train_idx], X.iloc[val_idx]
             y_tr = y.iloc[train_idx]
             for b_idx, b_type in enumerate(base_order):
                 est, _, raw_p = _fit_and_predict_base(
                     b_type, task_type, n_classes, X_tr, y_tr, X_va, feature_cols, cat_features, seed
                 )
+                assert raw_p is not None
                 aligned = _align_proba(raw_p, np.asarray(est.classes_), n_classes)
                 start_c = b_idx * col_width
                 if task_type == "field_binary":
@@ -311,18 +383,33 @@ def train_model(
                 else:
                     oof_meta[val_idx, start_c : start_c + col_width] = aligned
 
-        # Evaluate meta-model via GroupKFold OOF on oof_meta
-        meta_oof_proba = np.zeros((len(X), n_classes), dtype=np.float64)
-        for train_idx, val_idx in gkf.split(oof_meta, y, groups):
+        # Evaluate meta-model via chronological/grouped splits over covered OOF rows
+        cov_indices = np.flatnonzero(covered_mask)
+        cov_X_meta = oof_meta[cov_indices]
+        cov_y = y.iloc[cov_indices].reset_index(drop=True)
+        cov_groups = groups.iloc[cov_indices].reset_index(drop=True)
+        cov_meta_df = meta_df.iloc[cov_indices].reset_index(drop=True)
+
+        meta_splits = _get_cv_splits(
+            pd.DataFrame(cov_X_meta),
+            cov_y,
+            cov_groups,
+            cov_meta_df,
+            n_splits=min(3, max(2, len(splits) - 1)),
+            cv_strategy="group_kfold",
+        )
+        meta_oof_proba = np.zeros((len(cov_indices), n_classes), dtype=np.float64)
+        for tr_m, va_m in meta_splits:
             m = LogisticRegression(random_state=seed, max_iter=1000)
-            m.fit(oof_meta[train_idx], y.iloc[train_idx])
-            meta_oof_proba[val_idx] = _align_proba(m.predict_proba(oof_meta[val_idx]), np.asarray(m.classes_), n_classes)
+            m.fit(cov_X_meta[tr_m], cov_y.iloc[tr_m])
+            meta_oof_proba[va_m] = _align_proba(m.predict_proba(cov_X_meta[va_m]), np.asarray(m.classes_), n_classes)
 
-        cv_metrics = _compute_metrics(y.to_numpy(), meta_oof_proba, groups, task_type, n_classes)
+        temperature = fit_temperature(meta_oof_proba, cov_y.to_numpy(), cov_groups, task_type=task_type)
+        cal_meta_oof = apply_temperature(meta_oof_proba, temperature)
+        cv_metrics = _compute_metrics(cov_y.to_numpy(), cal_meta_oof, cov_groups, task_type, n_classes, cov_meta_df)
 
-        # Fit final meta-model on all OOF predictions & final base models on full data
         final_meta = LogisticRegression(random_state=seed, max_iter=1000)
-        final_meta.fit(oof_meta, y)
+        final_meta.fit(cov_X_meta, cov_y)
 
         base_bundles: dict[str, dict[str, Any]] = {}
         for b_type in base_order:
@@ -330,7 +417,7 @@ def train_model(
                 b_type, task_type, n_classes, X, y, None, feature_cols, cat_features, seed
             )
             base_bundles[b_type] = {
-                "bundle_version": 2,
+                "bundle_version": 3,
                 "sport": sport_key,
                 "task_type": task_type,
                 "model_type": b_type,
@@ -340,13 +427,17 @@ def train_model(
                 "num_features": prep["num_features"],
                 "preprocessor": prep,
                 "model": est,
+                "temperature": 1.0,
             }
 
         bundle = {
-            "bundle_version": 2,
+            "bundle_version": 3,
             "sport": sport_key,
             "task_type": task_type,
             "model_type": "stacked",
+            "odds_mode": fc.odds_mode,
+            "cv_strategy": cv_strategy,
+            "temperature": temperature,
             "outcome_classes": outcome_classes,
             "features": feature_cols,
             "cat_features": cat_features,
@@ -355,32 +446,45 @@ def train_model(
             "model": {"meta_model": final_meta, "base_bundles": base_bundles, "base_order": base_order},
             "cv_metrics": cv_metrics,
             "feature_groups": fc.get_enabled_groups(),
-            "trained_at": datetime.now(timezone.utc).isoformat(),
+            "trained_at": datetime.now(UTC).isoformat(),
         }
         model_path = out_path / f"{sport_key}_stacked.joblib"
         joblib.dump(bundle, model_path)
         return {"model_path": str(model_path), "bundle": bundle, "cv_metrics": cv_metrics, "oof_preds": oof_meta}
 
-    # Single base model training with GroupKFold CV
+    # Single base model training with walk-forward or GroupKFold CV
     oof_proba = np.zeros((len(X), n_classes), dtype=np.float64)
-    for train_idx, val_idx in gkf.split(X, y, groups):
+    for train_idx, val_idx in splits:
         X_tr, X_va = X.iloc[train_idx], X.iloc[val_idx]
         y_tr = y.iloc[train_idx]
         est, _, raw_p = _fit_and_predict_base(
             model_type, task_type, n_classes, X_tr, y_tr, X_va, feature_cols, cat_features, seed
         )
+        assert raw_p is not None
         oof_proba[val_idx] = _align_proba(raw_p, np.asarray(est.classes_), n_classes)
 
-    cv_metrics = _compute_metrics(y.to_numpy(), oof_proba, groups, task_type, n_classes)
+    cov_idx = np.flatnonzero(covered_mask)
+    cov_oof = oof_proba[cov_idx]
+    cov_y = y.iloc[cov_idx].to_numpy()
+    cov_groups = groups.iloc[cov_idx].reset_index(drop=True)
+    cov_meta = meta_df.iloc[cov_idx].reset_index(drop=True)
+
+    temperature = fit_temperature(cov_oof, cov_y, cov_groups, task_type=task_type)
+    cal_oof = apply_temperature(cov_oof, temperature)
+    cv_metrics = _compute_metrics(cov_y, cal_oof, cov_groups, task_type, n_classes, cov_meta)
+
     final_est, final_prep, _ = _fit_and_predict_base(
         model_type, task_type, n_classes, X, y, None, feature_cols, cat_features, seed
     )
 
     bundle = {
-        "bundle_version": 2,
+        "bundle_version": 3,
         "sport": sport_key,
         "task_type": task_type,
         "model_type": model_type,
+        "odds_mode": fc.odds_mode,
+        "cv_strategy": cv_strategy,
+        "temperature": temperature,
         "outcome_classes": outcome_classes,
         "features": feature_cols,
         "cat_features": cat_features,
@@ -389,11 +493,11 @@ def train_model(
         "model": final_est,
         "cv_metrics": cv_metrics,
         "feature_groups": fc.get_enabled_groups(),
-        "trained_at": datetime.now(timezone.utc).isoformat(),
+        "trained_at": datetime.now(UTC).isoformat(),
     }
     model_path = out_path / f"{sport_key}_{model_type}.joblib"
     joblib.dump(bundle, model_path)
-    return {"model_path": str(model_path), "bundle": bundle, "cv_metrics": cv_metrics, "oof_preds": oof_proba}
+    return {"model_path": str(model_path), "bundle": bundle, "cv_metrics": cv_metrics, "oof_preds": cal_oof}
 
 
 def train_all_models(
@@ -403,14 +507,28 @@ def train_all_models(
     n_splits: int = 5,
     seed: int = 42,
     feature_config: FeatureConfig | None = None,
+    cv_strategy: str = "walk_forward",
 ) -> dict[str, dict[str, Any]]:
     """Train CatBoost, LightGBM, Random Forest, and Stacked Ensemble and save comparison JSON."""
     results: dict[str, dict[str, Any]] = {}
     summary: dict[str, Any] = {}
     for mtype in ("catboost", "lightgbm", "random_forest", "stacked"):
-        res = train_model(sport, mtype, source, output_dir, n_splits=n_splits, seed=seed, feature_config=feature_config)
+        res = train_model(
+            sport,
+            mtype,
+            source,
+            output_dir,
+            n_splits=n_splits,
+            seed=seed,
+            feature_config=feature_config,
+            cv_strategy=cv_strategy,
+        )
         results[mtype] = res
-        summary[mtype] = {"model_path": res["model_path"], "cv_metrics": res["cv_metrics"]}
+        summary[mtype] = {
+            "model_path": res["model_path"],
+            "temperature": res["bundle"]["temperature"],
+            "cv_metrics": res["cv_metrics"],
+        }
 
     comp_path = Path(output_dir) / f"{sport.strip().lower()}_model_comparison.json"
     comp_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")

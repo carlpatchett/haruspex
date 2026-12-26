@@ -1,5 +1,4 @@
 import pytest
-
 from haruspex_shared.models import normalize_raw_event, validate_event_dict
 from haruspex_shared.utils import (
     extract_classgrade_num,

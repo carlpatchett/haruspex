@@ -5,11 +5,9 @@ WORKDIR /app/services/hydrator
 
 COPY shared/schemas /app/shared/schemas
 COPY shared/python /app/shared/python
-COPY services/hydrator/requirements.txt /app/services/hydrator/requirements.txt
+COPY services/hydrator /app/services/hydrator
 
-RUN pip install --no-cache-dir -r requirements.txt
-
-COPY services/hydrator/ /app/services/hydrator/
+RUN pip install --no-cache-dir /app/shared/python /app/services/hydrator
 
 RUN mkdir -p /data/raw /data/hydrated /data/duckdb \
     && chmod +x hydrator_cli.py
@@ -19,5 +17,5 @@ ENV INPUT_DIR=/data/raw
 ENV OUTPUT_DIR=/data/hydrated
 ENV DUCKDB_PATH=/data/duckdb/haruspex.duckdb
 
-ENTRYPOINT ["python", "hydrator_cli.py"]
+ENTRYPOINT ["haruspex-hydrate"]
 CMD ["--mode", "both"]

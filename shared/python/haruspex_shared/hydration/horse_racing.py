@@ -414,7 +414,7 @@ class HorseRacingHydrationPlugin(SportHydrationPlugin):
             sec_runs = [r.sectional_metrics for r in prev_runs if r.sectional_metrics][-3:]
             sec_features: dict[str, float | None] = {}
             for k in sec_keys:
-                vals = [m[k] for m in sec_runs if m.get(k) is not None]
+                vals: list[float] = [float(v) for m in sec_runs if (v := m.get(k)) is not None]
                 sec_features[k] = float(np.mean(vals)) if vals else None
 
             # Strictly historical running style (last 3 runs for style, most recent prior run for trip excuse)
