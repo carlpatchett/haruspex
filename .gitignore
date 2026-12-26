@@ -1,0 +1,54 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.vs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data, databases & ML artifacts
+/data/
+/output/
+/output_hydrated/
+/models/
+/predictions/
+/encoders/
+services/trainer/models/
+services/predictor/models/
+services/*/output/
+services/*/output_hydrated/
+services/*/predictions/
+services/*/encoders/
+*.duckdb
+*.duckdb.wal
+*.cbm
+*.pkl
+*.joblib
+*.h5
+*.keras
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+
+# Local private scraper plugins (keep folder README and template tracked)
+.scrapers/*
+!.scrapers/README.md
+!.scrapers/CustomScraper.cs.example

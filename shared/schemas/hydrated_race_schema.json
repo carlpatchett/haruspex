@@ -1,0 +1,283 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://haruspex.local/schemas/hydrated_race_schema.json",
+  "title": "HydratedRace",
+  "description": "Schema for hydrated horse racing data with calculated features",
+  "allOf": [
+    {
+      "$ref": "race_schema.json"
+    },
+    {
+      "properties": {
+        "Runners": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/HydratedRunner"
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "HydratedRunner": {
+      "description": "Runner with additional hydrated features",
+      "allOf": [
+        {
+          "$ref": "race_schema.json#/definitions/Runner"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "DaysSinceLastRun": {
+              "type": "integer",
+              "description": "Days since horse's last race (-1 if never raced)"
+            },
+            "TrainerForm14": {
+              "type": "integer",
+              "description": "Trainer wins in last 14 days",
+              "minimum": 0
+            },
+            "JockeyForm14": {
+              "type": "integer",
+              "description": "Jockey wins in last 14 days",
+              "minimum": 0
+            },
+            "JockeyTrainerRuns_7d": {
+              "type": "integer",
+              "description": "Jockey-trainer combination runs in last 7 days",
+              "minimum": 0
+            },
+            "JockeyTrainerWins_7d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerStrikeRate_7d": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "JockeyTrainerRuns_14d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerWins_14d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerStrikeRate_14d": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "JockeyTrainerRuns_30d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerWins_30d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerStrikeRate_30d": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "JockeyTrainerRuns_180d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerWins_180d": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "JockeyTrainerStrikeRate_180d": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "HeadToHeadBeaten": {
+              "type": "integer",
+              "description": "Times beaten today's rivals head-to-head",
+              "minimum": 0
+            },
+            "HeadToHeadLost": {
+              "type": "integer",
+              "description": "Times lost to today's rivals head-to-head",
+              "minimum": 0
+            },
+            "ClassChange": {
+              "type": "integer",
+              "description": "-1 = up in class, 0 = same, 1 = down, -99 = unknown"
+            },
+            "AvgBeatenDist3": {
+              "type": "number",
+              "description": "Average distance beaten in last 3 runs"
+            },
+            "AvgBeatenDist5": {
+              "type": "number",
+              "description": "Average distance beaten in last 5 runs"
+            },
+            "CourseWinner": {
+              "type": "integer",
+              "description": "1 if won at this track before, 0 otherwise",
+              "enum": [0, 1]
+            },
+            "DistanceWinner": {
+              "type": "integer",
+              "description": "1 if won at this distance before, 0 otherwise",
+              "enum": [0, 1]
+            },
+            "GoingWinner": {
+              "type": "integer",
+              "description": "1 if won on this going before, 0 otherwise",
+              "enum": [0, 1]
+            },
+            "TrackWinRate": {
+              "type": "number",
+              "description": "Win rate at this track",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "DistanceWinRate": {
+              "type": "number",
+              "description": "Win rate at this distance",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "GoingWinRate": {
+              "type": "number",
+              "description": "Win rate on this going",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "FirstRunAfter60Layoff": {
+              "type": "integer",
+              "description": "1 if first run after 60+ day break",
+              "enum": [0, 1]
+            },
+            "LayoffBucket": {
+              "type": "string",
+              "enum": ["NeverRan", "<15", "15-30", "31-60", ">60"],
+              "description": "Categorized layoff period"
+            },
+            "DrawVsWinners": {
+              "type": "integer",
+              "description": "1 if draw has won at this track/distance before",
+              "enum": [0, 1]
+            },
+            "JockeyChange": {
+              "type": "integer",
+              "description": "1 if jockey changed since last run",
+              "enum": [0, 1]
+            },
+            "TrainerChange": {
+              "type": "integer",
+              "description": "1 if trainer changed since last run",
+              "enum": [0, 1]
+            },
+            "ORChange": {
+              "type": "number",
+              "description": "Change in official rating (-99 if unknown)"
+            },
+            "ORvsRaceAvg": {
+              "type": "number",
+              "description": "Rating vs race average (-99 if unknown)"
+            },
+            "SP_Decimal": {
+              "type": ["number", "null"],
+              "description": "Starting price as decimal odds",
+              "minimum": 1
+            },
+            "DistanceBeatenNum": {
+              "type": ["number", "null"],
+              "description": "Distance beaten as numeric (lengths)",
+              "minimum": 0
+            },
+            "WeightNum": {
+              "type": ["integer", "null"],
+              "description": "Weight carried in total pounds",
+              "minimum": 100,
+              "maximum": 180
+            },
+            "ClassGradeNum": {
+              "type": "integer",
+              "description": "Class as number (1-7, -1 if unknown)"
+            },
+            "PrizeMoneyNum": {
+              "type": "integer",
+              "description": "Prize money as integer"
+            },
+            "SectionalSpeeds": {
+              "type": ["object", "null"],
+              "description": "Sectional speeds (furlongs per second)",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "SectionalLengths": {
+              "type": ["object", "null"],
+              "description": "Sectional lengths in furlongs",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "SectionalAverageSpeed": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "SectionalMaxSpeed": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "SectionalMinSpeed": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "SectionalSpeedStd": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "LatePace": {
+              "type": ["number", "null"],
+              "description": "Average speed in last 2 sections",
+              "minimum": 0
+            },
+            "EarlyPace": {
+              "type": ["number", "null"],
+              "description": "Average speed in first 2 sections",
+              "minimum": 0
+            },
+            "LateVsEarlyPace": {
+              "type": ["number", "null"],
+              "description": "Difference: late - early pace"
+            },
+            "OverallAverageSpeed": {
+              "type": ["number", "null"],
+              "minimum": 0
+            },
+            "SectionalAccelerations": {
+              "type": ["array", "null"],
+              "description": "Speed changes between sections",
+              "items": {
+                "type": "number"
+              }
+            },
+            "TotalSectionalDistance": {
+              "type": ["number", "null"],
+              "description": "Total distance covered in sectionals",
+              "minimum": 0
+            },
+            "TotalSectionalTime": {
+              "type": ["number", "null"],
+              "description": "Total time in sectionals",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+
