@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "Shared multi-sport schemas, feature definitions, and anti-leakage hydration engine for Haruspex"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "MIT"}
+license = "MIT"
 authors = [
     {name = "Haruspex Team"}
 ]

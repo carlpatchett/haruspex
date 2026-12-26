@@ -61,7 +61,10 @@ dotnet test Haruspex.sln
 # Python 3.12 virtual environment & pytest suite
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e shared/python -r services/hydrator/requirements.txt -r services/trainer/requirements.txt -r services/predictor/requirements.txt pytest
+pip install -e shared/python pytest
+(cd services/hydrator && pip install -r requirements.txt)
+(cd services/trainer && pip install -r requirements.txt)
+(cd services/predictor && pip install -r requirements.txt)
 pytest tests/python -v
 ```
 
