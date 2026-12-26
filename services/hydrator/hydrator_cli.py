@@ -1,159 +1,141 @@
 #!/usr/bin/env python3
-"""
-Horse Hydrator CLI
+"""Haruspex Multi-Sport Hydrator CLI.
 
-Unified command-line interface for hydrating scraped horse racing data.
+Chronologically hydrates raw SportEvent JSON (horse_racing, football, etc.) into
+leak-free feature envelopes and per-sport DuckDB / MotherDuck tables.
 """
+
+from __future__ import annotations
 
 import argparse
-import sys
+import json
 import os
-import subprocess
+import sys
 from pathlib import Path
+from typing import Any
+
+from haruspex_shared.features import SPORT_CONFIGS
+from haruspex_shared.hydration.engine import HydrationEngine
+from haruspex_shared.models import normalize_raw_event
+
+from duckdb_store import save_hydrated_to_duckdb
 
 
-def main():
+def load_raw_events(input_dir: str) -> list[dict[str, Any]]:
+    root = Path(input_dir)
+    events: list[dict[str, Any]] = []
+    for path in sorted(root.rglob("*.json")):
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            events.append(normalize_raw_event(raw))
+        except Exception as exc:
+            print(f"Warning: skipping unreadable JSON {path}: {exc}", file=sys.stderr)
+    return events
+
+
+def write_hydrated_json(envelopes: list[dict[str, Any]], output_dir: str) -> int:
+    out_root = Path(output_dir)
+    written = 0
+    for env in envelopes:
+        sport = env["sport"]
+        date_str = env["date"]
+        venue = str(env.get("venue") or "Unknown").replace("/", "_")
+        slug = env["event_id"].split(":")[-1].replace("/", "_").replace(":", "-")
+        dest = out_root / sport / date_str / venue / f"{slug}.json"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(env, indent=2), encoding="utf-8")
+        written += 1
+    return written
+
+
+def hydrate_directory(
+    input_dir: str,
+    output_dir: str,
+    duckdb_path: str,
+    sport: str = "all",
+    mode: str = "both",
+) -> dict[str, int]:
+    raw_events = load_raw_events(input_dir)
+    if not raw_events:
+        return {}
+
+    if sport == "all":
+        sports_found = sorted({str(e.get("sport", "")).lower() for e in raw_events} & set(SPORT_CONFIGS.keys()))
+    else:
+        sports_found = [sport.strip().lower()]
+
+    counts: dict[str, int] = {}
+    for sp in sports_found:
+        engine = HydrationEngine(sp)
+        envelopes = engine.hydrate_events(raw_events)
+        if not envelopes:
+            continue
+        if mode in {"hydrate", "both"}:
+            write_hydrated_json(envelopes, output_dir)
+        if mode in {"duckdb", "both"}:
+            total_rows = save_hydrated_to_duckdb(sp, envelopes, duckdb_path)
+            counts[sp] = total_rows
+        else:
+            counts[sp] = sum(len(e["rows"]) for e in envelopes)
+    return counts
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(
-        description='Horse Racing Data Hydrator - Enrich scraped data with features'
+        description="Haruspex Multi-Sport Hydrator - Chronological anti-leakage feature engineering"
     )
-    
     parser.add_argument(
-        '--mode',
-        choices=['hydrate', 'duckdb', 'both', 'incremental'],
-        default='both',
-        help='Hydration mode: hydrate (JSON only), duckdb (DuckDB only), both, or incremental (default: both)'
+        "--sport",
+        choices=[*sorted(SPORT_CONFIGS.keys()), "all"],
+        default=os.getenv("SPORT", "all"),
+        help="Sport to hydrate (default: all discovered sports)",
     )
-    
     parser.add_argument(
-        '--input-dir',
+        "--mode",
+        choices=["hydrate", "duckdb", "both"],
+        default="both",
+        help="Output mode: hydrate (JSON only), duckdb (DuckDB only), or both (default: both)",
+    )
+    parser.add_argument(
+        "--input-dir",
         type=str,
-        default=os.getenv('INPUT_DIR', 'output'),
-        help='Input directory containing scraped JSON files (default: output)'
+        default=os.getenv("INPUT_DIR", "data/raw"),
+        help="Directory containing raw SportEvent JSON files",
     )
-    
     parser.add_argument(
-        '--output-dir',
+        "--output-dir",
         type=str,
-        default=os.getenv('OUTPUT_DIR', 'output_hydrated'),
-        help='Output directory for hydrated JSON files (default: output_hydrated)'
+        default=os.getenv("OUTPUT_DIR", "data/hydrated"),
+        help="Directory for hydrated JSON envelopes",
     )
-    
     parser.add_argument(
-        '--duckdb-path',
+        "--duckdb-path",
         type=str,
-        default=os.getenv('DUCKDB_PATH', 'hydrated_races.duckdb'),
-        help='Path to DuckDB database file (default: hydrated_races.duckdb)'
+        default=os.getenv("DUCKDB_PATH", "data/duckdb/haruspex.duckdb"),
+        help="Path to local DuckDB file or md:<database> for MotherDuck",
     )
-    
-    parser.add_argument(
-        '--incremental-race',
-        type=str,
-        help='Path to single race JSON for incremental hydration'
-    )
-    
-    parser.add_argument(
-        '--verbose',
-        action='store_true',
-        help='Enable verbose logging'
-    )
-    
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
-    
-    # Validate input directory exists
-    if not os.path.exists(args.input_dir) and args.mode != 'incremental':
+
+    if not os.path.exists(args.input_dir):
         print(f"Error: Input directory '{args.input_dir}' does not exist", file=sys.stderr)
         return 1
-    
-    # Execute appropriate hydration mode
-    try:
-        if args.mode == 'hydrate':
-            print(f"Hydrating JSON files from {args.input_dir} to {args.output_dir}...")
-            return run_hydrate_output(args)
-        
-        elif args.mode == 'duckdb':
-            print(f"Loading hydrated JSON into DuckDB at {args.duckdb_path}...")
-            return run_hydrate_to_duckdb(args)
-        
-        elif args.mode == 'both':
-            print(f"Hydrating JSON and loading into DuckDB...")
-            result = run_hydrate_output(args)
-            if result != 0:
-                return result
-            return run_hydrate_to_duckdb(args)
-        
-        elif args.mode == 'incremental':
-            if not args.incremental_race:
-                print("Error: --incremental-race required for incremental mode", file=sys.stderr)
-                return 1
-            print(f"Incrementally hydrating race: {args.incremental_race}...")
-            return run_incremental_hydration(args)
-        
-    except Exception as e:
-        print(f"Error during hydration: {e}", file=sys.stderr)
-        return 1
-    
+
+    counts = hydrate_directory(
+        input_dir=args.input_dir,
+        output_dir=args.output_dir,
+        duckdb_path=args.duckdb_path,
+        sport=args.sport,
+        mode=args.mode,
+    )
+    if not counts:
+        print(f"No matching events found in '{args.input_dir}' for sport='{args.sport}'.")
+        return 0
+
+    for sp, row_count in counts.items():
+        print(f"Hydrated sport '{sp}': {row_count} rows -> {args.duckdb_path if args.mode != 'hydrate' else args.output_dir}")
     return 0
 
 
-def run_hydrate_output(args):
-    """Run the hydrate_output.py script"""
-    script_path = Path(__file__).parent / 'hydrate_output.py'
-    
-    # Temporarily modify the script's globals before execution
-    import runpy
-    
-    # Set global variables that the script expects
-    os.environ['INPUT_GLOB'] = f"{args.input_dir}/**/*.json"
-    os.environ['OUTPUT_DIR'] = args.output_dir
-    
-    try:
-        # Run the script
-        runpy.run_path(str(script_path), run_name='__main__')
-        return 0
-    except SystemExit as e:
-        return e.code if e.code else 0
-    except Exception as e:
-        print(f"Error running hydrate_output.py: {e}", file=sys.stderr)
-        return 1
-
-
-def run_hydrate_to_duckdb(args):
-    """Run the hydrate_to_duckdb_v2.py script (V2 wide-table schema)"""
-    script_path = Path(__file__).parent / 'hydrate_to_duckdb_v2.py'
-    
-    # Set global variables that the script expects
-    os.environ['HYDRATED_GLOB'] = f"{args.output_dir}/**/*.json"
-    os.environ['DUCKDB_PATH'] = args.duckdb_path
-    
-    try:
-        import runpy
-        runpy.run_path(str(script_path), run_name='__main__')
-        return 0
-    except SystemExit as e:
-        return e.code if e.code else 0
-    except Exception as e:
-        print(f"Error running hydrate_to_duckdb_v2.py: {e}", file=sys.stderr)
-        return 1
-
-
-def run_incremental_hydration(args):
-    """Run incremental hydration for a single race"""
-    script_path = Path(__file__).parent / 'hydrate_incremental_duckdb.py'
-    
-    os.environ['RACE_JSON'] = args.incremental_race
-    os.environ['DUCKDB_PATH'] = args.duckdb_path
-    
-    try:
-        import runpy
-        runpy.run_path(str(script_path), run_name='__main__')
-        return 0
-    except SystemExit as e:
-        return e.code if e.code else 0
-    except Exception as e:
-        print(f"Error running incremental hydration: {e}", file=sys.stderr)
-        return 1
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())
-
