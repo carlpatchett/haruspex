@@ -2,94 +2,91 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://haruspex.local/schemas/prediction_schema.json",
   "title": "Predictions",
-  "description": "Schema for prediction output organized by track, race time, and horse",
+  "description": "Calibrated multi-sport event outcome probabilities (summing to 100% per event) and optional market-odds value edges.",
   "type": "object",
-  "patternProperties": {
-    "^.+$": {
-      "type": "object",
-      "description": "Track name (e.g., 'Ascot')",
-      "patternProperties": {
-        "^[0-9]{2}:[0-9]{2}$": {
-          "type": "object",
-          "description": "Race time (e.g., '14:30')",
-          "properties": {
-            "Summary": {
-              "type": "array",
-              "description": "Sorted list of horses by average prediction (descending)",
-              "items": {
-                "type": "object",
-                "required": ["Horse", "Avg"],
-                "properties": {
-                  "Horse": {
-                    "type": "string",
-                    "description": "Horse name"
-                  },
-                  "Avg": {
-                    "type": "number",
-                    "description": "Average win probability (0-100)",
-                    "minimum": 0,
-                    "maximum": 100
-                  }
-                }
-              }
-            }
-          },
-          "patternProperties": {
-            "^(?!Summary$).+$": {
+  "required": ["generated_at", "sport", "models", "events", "value_edges"],
+  "properties": {
+    "generated_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sport": {
+      "type": "string",
+      "minLength": 1
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "sport",
+          "date",
+          "venue",
+          "status",
+          "outcomes",
+          "top_selection",
+          "top_probability_pct"
+        ],
+        "properties": {
+          "event_id": { "type": "string" },
+          "sport": { "type": "string" },
+          "date": { "type": "string" },
+          "start_time": { "type": ["string", "null"] },
+          "venue": { "type": "string" },
+          "competition": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["completed", "scheduled"] },
+          "top_selection": { "type": "string" },
+          "top_probability_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+          "outcomes": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
               "type": "object",
-              "description": "Horse name (any key except 'Summary')",
-              "required": ["Predictions"],
+              "required": ["selection", "label", "probability_pct", "model_probabilities_pct"],
               "properties": {
-                "Predictions": {
+                "selection": { "type": "string" },
+                "label": { "type": "string" },
+                "probability_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+                "model_probabilities_pct": {
                   "type": "object",
-                  "description": "Win probability by model",
-                  "patternProperties": {
-                    "^.+$": {
-                      "type": "string",
-                      "description": "Win probability as percentage string (e.g., '35.50')",
-                      "pattern": "^[0-9]+\\.[0-9]{2}$"
-                    }
-                  }
+                  "additionalProperties": { "type": "number", "minimum": 0, "maximum": 100 }
                 },
-                "Avg": {
-                  "type": ["string", "null"],
-                  "description": "Average win probability across models",
-                  "pattern": "^[0-9]+\\.[0-9]{2}$"
-                }
+                "market_odds_decimal": { "type": ["number", "null"], "minimum": 1.0 },
+                "fair_market_prob_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+                "edge_pct": { "type": ["number", "null"] },
+                "expected_value": { "type": ["number", "null"] }
               }
             }
           }
         }
       }
-    }
-  },
-  "examples": [
-    {
-      "Ascot": {
-        "14:30": {
-          "Swift Arrow": {
-            "Predictions": {
-              "CatBoost": "35.50",
-              "LightGBM": "32.10",
-              "Keras": "38.20"
-            },
-            "Avg": "35.27"
-          },
-          "Golden Knight": {
-            "Predictions": {
-              "CatBoost": "22.30",
-              "LightGBM": "25.40",
-              "Keras": "21.80"
-            },
-            "Avg": "23.17"
-          },
-          "Summary": [
-            {"Horse": "Swift Arrow", "Avg": 35.27},
-            {"Horse": "Golden Knight", "Avg": 23.17}
-          ]
+    },
+    "value_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_id", "date", "venue", "selection", "label", "probability_pct"],
+        "properties": {
+          "event_id": { "type": "string" },
+          "date": { "type": "string" },
+          "venue": { "type": "string" },
+          "selection": { "type": "string" },
+          "label": { "type": "string" },
+          "probability_pct": { "type": "number" },
+          "market_odds_decimal": { "type": ["number", "null"] },
+          "fair_market_prob_pct": { "type": ["number", "null"] },
+          "edge_pct": { "type": ["number", "null"] },
+          "expected_value": { "type": ["number", "null"] }
         }
       }
     }
-  ]
+  }
 }
-

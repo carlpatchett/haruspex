@@ -1,13 +1,13 @@
-# Local Scraper Plugins (`.scrapers/`)
+# Local Ingestion Plugins (`.scrapers/`)
 
-This directory holds **gitignored, local-only** implementations of `Haruspex.Scraper.Abstractions.IRaceScraper`.
+This directory holds **gitignored, local-only** implementations of `Haruspex.Scraper.Abstractions.ISportIngestor`.
 
-Only this `README.md` and `CustomScraper.cs.example` are tracked in Git. Any subdirectory or `.cs` file you add here (for example `.scrapers/my-source/MyProvider.cs`) is automatically ignored by Git, compiled by `services/scraper/Haruspex.Scraper.csproj`, and discovered at runtime by `ScraperRegistry`.
+Only this `README.md` and `CustomScraper.cs.example` are tracked in Git. Any subdirectory or `.cs` file you add here (for example `.scrapers/my-source/MyProvider.cs`) is automatically ignored by Git, compiled by `services/scraper/Haruspex.Scraper.csproj`, and discovered at runtime by `IngestorRegistry`.
 
 ## Adding a Custom Provider
 
 1. Create a folder under `.scrapers/`, e.g. `.scrapers/my-source/`.
-2. Copy `CustomScraper.cs.example` to `.scrapers/my-source/MySourceScraper.cs` and implement `IRaceScraper`.
+2. Copy `CustomScraper.cs.example` to `.scrapers/my-source/MySourceIngestor.cs` and implement `ISportIngestor`.
 3. Verify discovery from the monorepo root:
    ```bash
    dotnet run --project services/scraper -- --list-providers
@@ -22,4 +22,4 @@ Only this `README.md` and `CustomScraper.cs.example` are tracked in Git. Any sub
      --option api_key=demo
    ```
 
-Your provider should populate `Race` and `Runner` models conforming to [`shared/schemas/race_schema.json`](../shared/schemas/race_schema.json) and pass them to `writer.SaveAsync(races, request.OutputDirectory, cancellationToken)`.
+Your provider should populate `SportEvent` and `Participant` models conforming to [`shared/schemas/event_schema.json`](../shared/schemas/event_schema.json) — placing pre-event features in `PreEventAttributes`/`Metadata` and post-event telemetry strictly in `PostEventStats` — and pass them to `writer.SaveAsync(events, request.OutputDirectory, cancellationToken)`.

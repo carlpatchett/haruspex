@@ -4,6 +4,8 @@ VisualStudioVersion = 17.12.35506.116
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Haruspex.Scraper", "services\scraper\Haruspex.Scraper.csproj", "{A3C5E291-8F42-4B7E-9A1D-6C0B8D4E2F10}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Haruspex.Scraper.Tests", "tests\Haruspex.Scraper.Tests\Haruspex.Scraper.Tests.csproj", "{B4D6F3A2-9E53-4C8F-8B2E-7D1C9E5F3A21}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -14,6 +16,10 @@ Global
 		{A3C5E291-8F42-4B7E-9A1D-6C0B8D4E2F10}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A3C5E291-8F42-4B7E-9A1D-6C0B8D4E2F10}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A3C5E291-8F42-4B7E-9A1D-6C0B8D4E2F10}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B4D6F3A2-9E53-4C8F-8B2E-7D1C9E5F3A21}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B4D6F3A2-9E53-4C8F-8B2E-7D1C9E5F3A21}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B4D6F3A2-9E53-4C8F-8B2E-7D1C9E5F3A21}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B4D6F3A2-9E53-4C8F-8B2E-7D1C9E5F3A21}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

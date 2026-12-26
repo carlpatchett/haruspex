@@ -5,36 +5,38 @@ using Microsoft.Extensions.Logging;
 namespace Haruspex.Scraper.Local;
 
 /// <summary>
-/// Template for a local drop-in IRaceScraper plugin.
-/// Copy this file to .scrapers/my-source/MySourceScraper.cs (with a .cs extension)
+/// Template for a local drop-in ISportIngestor plugin.
+/// Copy this file to .scrapers/my-source/MySourceIngestor.cs (with a .cs extension)
 /// and run: dotnet run --project services/scraper -- --list-providers
 /// </summary>
-public sealed class CustomRaceScraper : IRaceScraper
+public sealed class CustomSportIngestor : ISportIngestor
 {
     private readonly ILogger _logger;
 
-    public CustomRaceScraper(ILogger logger)
+    public CustomSportIngestor(ILogger logger)
     {
         _logger = logger;
     }
 
     public string Name => "my-source";
+    public string Sport => "football";
     public IReadOnlyList<string> Aliases => ["custom"];
-    public string Description => "Example local race data provider.";
+    public string Description => "Example local multi-sport data provider.";
 
-    public async Task ScrapeAsync(
-        ScrapeRequest request,
-        IRaceWriter writer,
+    public async Task IngestAsync(
+        IngestRequest request,
+        IEventWriter writer,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation(
-            "Running {Provider} for {Start:yyyy-MM-dd}..{End:yyyy-MM-dd}",
+            "Running {Provider} ({Sport}) for {Start}..{End}",
             Name,
-            request.StartDate,
-            request.EndDate);
+            Sport,
+            request.StartDate?.ToString("yyyy-MM-dd") ?? "all",
+            request.EndDate?.ToString("yyyy-MM-dd") ?? "all");
 
-        // Fetch and parse races from your chosen data source or API, then persist:
-        var races = new List<Race>();
-        await writer.SaveAsync(races, request.OutputDirectory, cancellationToken);
+        // Fetch and map events into canonical SportEvent objects, then persist:
+        var events = new List<SportEvent>();
+        await writer.SaveAsync(events, request.OutputDirectory, cancellationToken);
     }
 }

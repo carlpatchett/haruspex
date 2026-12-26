@@ -1,17 +1,18 @@
 namespace Haruspex.Scraper.Abstractions;
 
 /// <summary>
-/// Pluggable ingestion provider contract. Drop any C# implementation into
+/// Pluggable multi-sport ingestion provider contract. Drop any C# implementation into
 /// the gitignored .scrapers/ directory and it will be discovered automatically.
 /// </summary>
-public interface IRaceScraper
+public interface ISportIngestor
 {
     string Name { get; }
+    string Sport { get; }
     IReadOnlyList<string> Aliases => Array.Empty<string>();
     string Description { get; }
 
-    Task ScrapeAsync(
-        ScrapeRequest request,
-        IRaceWriter writer,
+    Task IngestAsync(
+        IngestRequest request,
+        IEventWriter writer,
         CancellationToken cancellationToken = default);
 }

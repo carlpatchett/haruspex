@@ -1,0 +1,158 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://haruspex.local/schemas/event_schema.json",
+  "title": "SportEvent",
+  "description": "Canonical multi-sport event contract separating pre-event attributes from post-event stats to prevent target leakage.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "sport",
+    "venue",
+    "date",
+    "status",
+    "outcome_mode",
+    "possible_outcomes",
+    "participants"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Deterministic canonical event identifier (e.g., horse_racing:2025-11-01:ascot:14:00 or football:2024-08-17:arsenal:arsenal_vs_wolves)"
+    },
+    "sport": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Sport identifier (e.g., horse_racing, football, rugby, tennis, cricket)"
+    },
+    "competition": {
+      "type": ["string", "null"],
+      "description": "League, tour, or competition name (e.g., Premier League, UK Flat)"
+    },
+    "season": {
+      "type": ["string", "null"],
+      "description": "Season label (e.g., 2024-25)"
+    },
+    "venue": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Track, stadium, or court name"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Event date in YYYY-MM-DD format"
+    },
+    "start_time": {
+      "type": ["string", "null"],
+      "description": "Scheduled start time in HH:MM (24-hour) format"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "scheduled"],
+      "description": "Whether the event has completed (with settled outcomes) or is upcoming/scheduled"
+    },
+    "outcome_mode": {
+      "type": "string",
+      "enum": ["participant_win", "match_3way", "match_2way"],
+      "description": "Outcome probability structure for this event"
+    },
+    "possible_outcomes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Valid outcome selections (e.g., ['home', 'draw', 'away'] or participant names)"
+    },
+    "winning_outcome": {
+      "type": ["string", "null"],
+      "description": "Settled winning selection (null when status is 'scheduled')"
+    },
+    "market_odds": {
+      "type": ["object", "null"],
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 1.0
+      },
+      "description": "Optional event-level decimal market odds keyed by selection"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null"]
+      },
+      "description": "Pre-event sport-specific event attributes (e.g., going, distance, class_grade, division, round)"
+    },
+    "participants": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/definitions/Participant"
+      }
+    }
+  },
+  "definitions": {
+    "Participant": {
+      "type": "object",
+      "required": ["name", "role"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Participant name (horse, team, or player)"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Participant role (e.g., runner, home, away)"
+        },
+        "slot": {
+          "type": ["integer", "null"],
+          "description": "Stall draw, lane, seed, or side index"
+        },
+        "market_odds_raw": {
+          "type": ["string", "null"],
+          "description": "Raw pre-event odds string (e.g., 5/2, 11/4F, 1.85)"
+        },
+        "market_odds_decimal": {
+          "type": ["number", "null"],
+          "minimum": 1.0,
+          "description": "Pre-event decimal odds"
+        },
+        "connections": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "null"]
+          },
+          "description": "Associated people/entities known pre-event (e.g., jockey, trainer, manager)"
+        },
+        "pre_event_attributes": {
+          "type": "object",
+          "description": "Strictly pre-event participant features known prior to event start"
+        },
+        "outcome_rank": {
+          "type": ["integer", "null"],
+          "description": "Finishing position after completion (null if scheduled or non-finisher)"
+        },
+        "outcome_status": {
+          "type": ["string", "null"],
+          "description": "Raw post-event result code (e.g., 1, 2, PU, F, W, D, L)"
+        },
+        "won": {
+          "type": ["boolean", "null"],
+          "description": "True if this participant won (null if scheduled)"
+        },
+        "score": {
+          "type": ["number", "null"],
+          "description": "Goals, points, or sets scored after completion (null if scheduled or N/A)"
+        },
+        "post_event_stats": {
+          "type": "object",
+          "description": "Strictly post-event telemetry/commentary (notes, sectionals, shots, cards). Never read for current-event features."
+        }
+      }
+    }
+  }
+}
