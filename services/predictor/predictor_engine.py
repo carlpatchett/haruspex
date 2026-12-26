@@ -23,12 +23,13 @@ def _transform_for_bundle(X: pd.DataFrame, prep: dict[str, Any], for_catboost: b
     num_features: list[str] = prep["num_features"]
     num_medians: dict[str, float] = prep["num_medians"]
 
-    out = pd.DataFrame(index=X.index)
+    cols_data: dict[str, Any] = {}
     for col in feature_cols:
         if col not in X.columns:
-            out[col] = "Unknown" if col in cat_features else num_medians.get(col, -999.0)
+            cols_data[col] = "Unknown" if col in cat_features else num_medians.get(col, -999.0)
         else:
-            out[col] = X[col]
+            cols_data[col] = X[col]
+    out = pd.DataFrame(cols_data, index=X.index)
 
     for col in num_features:
         out[col] = pd.to_numeric(out[col], errors="coerce").fillna(num_medians.get(col, -999.0)).astype(float)

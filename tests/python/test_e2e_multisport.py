@@ -114,3 +114,88 @@ def test_e2e_football_pipeline_normalizes_3way_probabilities(tmp_path: Path):
         total_pct = sum(o["probability_pct"] for o in ev["outcomes"])
         assert abs(total_pct - 100.0) < 0.05
         assert all(o["edge_pct"] is not None for o in ev["outcomes"])
+
+
+def test_e2e_horse_racing_pipeline_normalizes_field_probabilities(tmp_path: Path):
+    import numpy as np
+
+    raw_dir = tmp_path / "raw_racing"
+    hyd_dir = tmp_path / "hydrated_racing"
+    db_path = tmp_path / "haruspex_racing.duckdb"
+    model_dir = tmp_path / "models_racing"
+    pred_path = tmp_path / "predictions_racing.json"
+
+    rng = np.random.default_rng(7)
+    horses = [f"Runner_{i}" for i in range(14)]
+    for day in range(1, 11):
+        date_str = f"2025-10-{day:02d}"
+        is_sched = day == 10
+        for venue in ("Ascot", "Newmarket"):
+            chosen = rng.choice(horses, size=6, replace=False).tolist()
+            winner_idx = int(rng.integers(0, len(chosen)))
+            participants = []
+            for i, name in enumerate(chosen):
+                won = i == winner_idx
+                rank = 1 if won else (i + 2 if i < winner_idx else i + 1)
+                participants.append(
+                    {
+                        "name": name,
+                        "role": "runner",
+                        "slot": i + 1,
+                        "market_odds_decimal": float(2.2 + i * 1.4),
+                        "connections": {"jockey": f"J{i % 4}", "trainer": f"T{i % 3}"},
+                        "pre_event_attributes": {
+                            "age": 3 + (i % 5),
+                            "weight": f"9-{i}",
+                            "official_rating": str(82 + int(rng.integers(0, 18))),
+                            "gear": "Blinkers" if i % 2 == 0 else None,
+                            "claim": 0,
+                        },
+                        "outcome_rank": None if is_sched else rank,
+                        "outcome_status": None if is_sched else str(rank),
+                        "won": None if is_sched else won,
+                        "post_event_stats": {} if is_sched else {
+                            "notes": "Prominent, ran on" if won else "Held up",
+                            "sectional_times": {"Start-5f": 13.8, "5f-3f": 23.1, "3f-Finish": 35.0},
+                        },
+                    }
+                )
+            ev = {
+                "event_id": f"horse_racing:{date_str}:{venue.lower()}:14:00",
+                "sport": "horse_racing",
+                "venue": venue,
+                "date": date_str,
+                "start_time": "14:00",
+                "status": "scheduled" if is_sched else "completed",
+                "outcome_mode": "participant_win",
+                "possible_outcomes": chosen,
+                "winning_outcome": None if is_sched else chosen[winner_idx],
+                "metadata": {"distance": "1m 2f", "going": "Good", "class_grade": "Class 2", "prize_money": "£25,000"},
+                "participants": participants,
+            }
+            dest = raw_dir / "horse_racing" / date_str / venue / "14-00.json"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps(ev))
+
+    counts = hydrate_directory(str(raw_dir), str(hyd_dir), str(db_path), sport="horse_racing", mode="both")
+    assert counts["horse_racing"] == 120
+
+    cb = train_model("horse_racing", "catboost", str(db_path), str(model_dir), n_splits=3, seed=42)
+    stk = train_model("horse_racing", "stacked", str(db_path), str(model_dir), n_splits=3, seed=42)
+    assert Path(cb["model_path"]).exists()
+    assert Path(stk["model_path"]).exists()
+
+    payload = run_prediction_pipeline(
+        model_paths=[cb["model_path"], stk["model_path"]],
+        input_dir=str(raw_dir),
+        output_path=str(pred_path),
+        status_filter="scheduled",
+    )
+    validate_prediction_dict(payload)
+    assert payload["sport"] == "horse_racing"
+    assert len(payload["events"]) == 2
+    for ev in payload["events"]:
+        assert ev["status"] == "scheduled"
+        assert len(ev["outcomes"]) == 6
+        total_pct = sum(o["probability_pct"] for o in ev["outcomes"])
+        assert abs(total_pct - 100.0) < 0.05
