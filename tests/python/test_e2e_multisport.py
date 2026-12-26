@@ -30,10 +30,18 @@ def test_e2e_football_pipeline_normalizes_3way_probabilities(tmp_path: Path):
     model_dir = tmp_path / "models"
     pred_path = tmp_path / "predictions_football.json"
 
-    # 1. Ingest football sample CSV (200 completed + 6 scheduled) via Python or .NET
-    # Use bundled CSV directly via FootballCsvIngestor if dotnet is accessible, else parse CSV fixture
+    # 1. Ingest football sample CSV (38-matchweek double round-robin: 370 completed + 10 scheduled)
     csv_path = REPO_ROOT / "shared" / "samples" / "football_matches.csv"
     assert csv_path.exists()
+    import csv as _csv
+    import statistics as _stats
+
+    with csv_path.open() as _f:
+        _csv_rows = list(_csv.DictReader(_f))
+    assert len(_csv_rows) == 380
+    assert len({(r["HomeTeam"], r["AwayTeam"]) for r in _csv_rows}) == 380
+    _med_draw = _stats.median(float(r["B365D"]) for r in _csv_rows)
+    assert 3.2 <= _med_draw <= 4.5, f"Unrealistic median draw odds: {_med_draw}"
     try:
         _run_scraper(["--provider", "football-csv", "--input", str(csv_path), "--output", str(raw_dir)])
     except (OSError, RuntimeError):
@@ -87,7 +95,7 @@ def test_e2e_football_pipeline_normalizes_3way_probabilities(tmp_path: Path):
 
     # 2. Hydrate chronologically -> DuckDB
     counts = hydrate_directory(str(raw_dir), str(hyd_dir), str(db_path), sport="football", mode="both")
-    assert counts["football"] == 390
+    assert counts["football"] == 380
 
     # 3. Train CatBoost + LightGBM + Stacked ensemble
     cb = train_model("football", "catboost", str(db_path), str(model_dir), n_splits=3, seed=42)

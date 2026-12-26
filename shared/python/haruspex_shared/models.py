@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from functools import lru_cache
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +16,14 @@ from .utils import safe_int, sp_to_decimal
 SCHEMAS_DIR = Path(__file__).resolve().parents[2] / "schemas"
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=8)
 def _load_schema(filename: str) -> dict[str, Any]:
+    try:
+        res = resources.files("haruspex_shared.schemas").joinpath(filename)
+        if res.is_file():
+            return json.loads(res.read_text(encoding="utf-8"))
+    except (ModuleNotFoundError, FileNotFoundError):
+        pass
     path = SCHEMAS_DIR / filename
     return json.loads(path.read_text(encoding="utf-8"))
 

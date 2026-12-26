@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://haruspex.local/schemas/backtest_schema.json",
+  "title": "WalkForwardBacktestReport",
+  "description": "Out-of-sample chronological walk-forward calibration and staking backtest report.",
+  "type": "object",
+  "required": [
+    "generated_at",
+    "sport",
+    "model_type",
+    "odds_mode",
+    "n_windows",
+    "total_events",
+    "metrics",
+    "calibration_bins",
+    "staking"
+  ],
+  "properties": {
+    "generated_at": { "type": "string", "minLength": 1 },
+    "sport": { "type": "string", "minLength": 1 },
+    "model_type": { "type": "string", "minLength": 1 },
+    "odds_mode": { "type": "string", "enum": ["blended", "fundamental"] },
+    "n_windows": { "type": "integer", "minimum": 1 },
+    "total_events": { "type": "integer", "minimum": 1 },
+    "metrics": {
+      "type": "object",
+      "required": ["model_log_loss", "model_brier_score", "ece", "accuracy"],
+      "properties": {
+        "model_log_loss": { "type": "number", "minimum": 0 },
+        "market_log_loss": { "type": ["number", "null"], "minimum": 0 },
+        "model_brier_score": { "type": "number", "minimum": 0 },
+        "market_brier_score": { "type": ["number", "null"], "minimum": 0 },
+        "ece": { "type": "number", "minimum": 0, "maximum": 1 },
+        "accuracy": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "calibration_bins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bin_label", "count", "mean_predicted_prob", "empirical_win_rate", "abs_gap"],
+        "properties": {
+          "bin_label": { "type": "string" },
+          "count": { "type": "integer", "minimum": 0 },
+          "mean_predicted_prob": { "type": "number", "minimum": 0, "maximum": 1 },
+          "empirical_win_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "abs_gap": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "staking": {
+      "type": "object",
+      "required": ["min_edge_pct", "flat", "fractional_kelly"],
+      "properties": {
+        "min_edge_pct": { "type": "number" },
+        "flat": {
+          "type": "object",
+          "required": [
+            "total_bets",
+            "wins",
+            "hit_rate_pct",
+            "total_staked",
+            "net_profit_units",
+            "roi_pct",
+            "max_drawdown_units"
+          ],
+          "properties": {
+            "total_bets": { "type": "integer", "minimum": 0 },
+            "wins": { "type": "integer", "minimum": 0 },
+            "hit_rate_pct": { "type": "number" },
+            "total_staked": { "type": "number", "minimum": 0 },
+            "net_profit_units": { "type": "number" },
+            "roi_pct": { "type": "number" },
+            "max_drawdown_units": { "type": "number", "minimum": 0 }
+          }
+        },
+        "fractional_kelly": {
+          "type": "object",
+          "required": [
+            "kelly_fraction",
+            "starting_bankroll",
+            "final_bankroll",
+            "net_profit_units",
+            "roi_pct",
+            "max_drawdown_pct"
+          ],
+          "properties": {
+            "kelly_fraction": { "type": "number", "minimum": 0 },
+            "starting_bankroll": { "type": "number", "minimum": 0 },
+            "final_bankroll": { "type": "number", "minimum": 0 },
+            "net_profit_units": { "type": "number" },
+            "roi_pct": { "type": "number" },
+            "max_drawdown_pct": { "type": "number", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

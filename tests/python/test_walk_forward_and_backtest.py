@@ -137,3 +137,72 @@ def test_walk_forward_backtester_emits_valid_json_and_markdown(tmp_path: Path):
     assert "Walk-Forward Backtest Report" in md_text
     assert "Calibration Reliability" in md_text
     assert "Fractional Kelly" in md_text
+
+
+def test_backtester_is_strictly_causal_and_places_at_most_one_bet_per_event(tmp_path: Path):
+    import duckdb
+    import numpy as np
+    from haruspex_trainer.backtester import _evaluate_walk_forward_windows
+
+    db_path = _load_sample_football_duckdb(tmp_path)
+    report = run_walk_forward_backtest(
+        sport="football",
+        model_type="random_forest",
+        source=str(db_path),
+        odds_mode="fundamental",
+        n_splits=4,
+        min_edge_pct=2.0,
+        kelly_fraction=0.25,
+        seed=42,
+    )
+    assert report["staking"]["flat"]["total_bets"] <= report["total_events"]
+
+    # Verify strict causality: mutating labels in the final walk-forward window must not change
+    # calibrated probabilities of earlier windows (0..2) by even 1e-12.
+    X1, y1, g1, fcols, cats, meta1 = load_training_data(str(db_path), "football", FeatureConfig(sport="football", odds_mode="fundamental"))
+    splitter = ChronologicalEventSplit(n_splits=4)
+    folds1 = list(splitter.split(X1, y1, g1, event_dates=meta1["event_date"]))
+    _, cal1, win_lens1 = _evaluate_walk_forward_windows(
+        folds=folds1,
+        X=X1,
+        y=y1,
+        groups=g1,
+        meta_df=meta1,
+        model_type="random_forest",
+        task_type="multiclass",
+        n_classes=3,
+        feature_cols=fcols,
+        cat_features=cats,
+        seed=42,
+    )
+
+    last_window_min_date = str(meta1.iloc[folds1[-1][1]]["event_date"].min())
+    con = duckdb.connect(str(db_path))
+    try:
+        con.execute(
+            "UPDATE hydrated_football SET outcome_label = 2 - outcome_label WHERE status = 'completed' AND event_date >= ?",
+            [last_window_min_date],
+        )
+    finally:
+        con.close()
+
+    X2, y2, g2, _, _, meta2 = load_training_data(str(db_path), "football", FeatureConfig(sport="football", odds_mode="fundamental"))
+    folds2 = list(splitter.split(X2, y2, g2, event_dates=meta2["event_date"]))
+    _, cal2, win_lens2 = _evaluate_walk_forward_windows(
+        folds=folds2,
+        X=X2,
+        y=y2,
+        groups=g2,
+        meta_df=meta2,
+        model_type="random_forest",
+        task_type="multiclass",
+        n_classes=3,
+        feature_cols=fcols,
+        cat_features=cats,
+        seed=42,
+    )
+
+    assert win_lens1 == win_lens2
+    prefix_rows = sum(win_lens1[:-1])
+    assert prefix_rows > 0
+    assert np.allclose(cal1[:prefix_rows], cal2[:prefix_rows], atol=1e-12)

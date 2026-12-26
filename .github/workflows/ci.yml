@@ -52,3 +52,37 @@ jobs:
           make demo-racing PYTHON=python
           make backtest-racing PYTHON=python
           make status PYTHON=python
+
+  docker-smoke:
+    name: Docker Compose End-to-End DAG & Read-Only API Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Docker Compose config
+        run: docker compose config --quiet
+      - name: Run containerized batch DAG (scraper -> hydrator -> trainer -> predictor -> backtester)
+        env:
+          MODEL_TYPE: random_forest
+          MODEL_PATH: /data/models/football_random_forest.joblib
+        run: |
+          mkdir -p data/raw data/hydrated data/quarantine data/duckdb data/models data/predictions data/reports
+          docker compose up --build
+          test -s data/duckdb/haruspex.duckdb
+          test -s data/models/football_random_forest.joblib
+          test -s data/predictions/football_predictions.json
+          test -s data/reports/football_backtest.json
+          test -s data/reports/football_backtest.md
+          test -z "$(ls -A data/quarantine 2>/dev/null)"
+      - name: Smoke test read-only FastAPI serving container (--profile api)
+        run: |
+          docker compose --profile api up -d --build api
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:8000/catalog/status | grep -q '"hydrated_football"'
+          curl -fsS "http://127.0.0.1:8000/predictions/football?model_type=random_forest" | grep -q '"sport":"football"'
+          docker compose --profile api down

@@ -22,8 +22,7 @@ ENV MODEL_OUTPUT_DIR=/data/models
 ENV MODEL_TYPE=all
 ENV CV_STRATEGY=walk_forward
 ENV ODDS_MODE=blended
-ENV N_SPLITS=5
+ENV N_SPLITS=4
 ENV SEED=42
 
 ENTRYPOINT ["haruspex-train"]
-CMD ["--model-type", "all"]

@@ -42,6 +42,7 @@ def main() -> int:
     parser.add_argument("--n-splits", type=int, default=4, help="Number of walk-forward test windows (default: 4)")
     parser.add_argument("--min-edge", type=float, default=2.0, help="Minimum edge percentage to bet (default: 2.0)")
     parser.add_argument("--kelly-fraction", type=float, default=0.25, help="Fractional Kelly multiplier (default: 0.25)")
+    parser.add_argument("--max-odds", type=float, default=15.0, help="Maximum decimal odds to stake on (default: 15.0)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument(
         "--output-json",
@@ -68,6 +69,7 @@ def main() -> int:
         n_splits=args.n_splits,
         min_edge_pct=args.min_edge,
         kelly_fraction=args.kelly_fraction,
+        max_odds=args.max_odds,
         seed=args.seed,
         output_json=out_json,
         output_markdown=out_md,

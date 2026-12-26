@@ -1,0 +1,83 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://haruspex.local/schemas/hydrated_event_schema.json",
+  "title": "HydratedEvent",
+  "description": "Canonical envelope for hydrated pre-event feature rows emitted by the chronological anti-leakage hydration engine.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "sport",
+    "date",
+    "venue",
+    "status",
+    "task_type",
+    "rows"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sport": {
+      "type": "string",
+      "minLength": 1
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "start_time": {
+      "type": ["string", "null"]
+    },
+    "venue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "competition": {
+      "type": ["string", "null"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "scheduled"]
+    },
+    "task_type": {
+      "type": "string",
+      "enum": ["field_binary", "multiclass"]
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["row_id", "event_id", "sport", "features"],
+        "properties": {
+          "row_id": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "sport": {
+            "type": "string"
+          },
+          "selection": {
+            "type": ["string", "null"]
+          },
+          "target_win": {
+            "type": ["integer", "null"],
+            "enum": [0, 1, null]
+          },
+          "outcome_label": {
+            "type": ["integer", "null"]
+          },
+          "winning_outcome": {
+            "type": ["string", "null"]
+          },
+          "features": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

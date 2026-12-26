@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "haruspex-api"
-version = "0.3.0"
+version = "1.0.0"
 description = "Read-only FastAPI platform catalog and multi-sport inference serving layer"
 requires-python = ">=3.10"
 license = "MIT"

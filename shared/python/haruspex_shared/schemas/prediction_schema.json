@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://haruspex.local/schemas/prediction_schema.json",
+  "title": "Predictions",
+  "description": "Calibrated multi-sport event outcome probabilities (summing to 100% per event) and optional market-odds value edges.",
+  "type": "object",
+  "required": ["generated_at", "sport", "models", "events", "value_edges"],
+  "properties": {
+    "generated_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sport": {
+      "type": "string",
+      "minLength": 1
+    },
+    "models": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "sport",
+          "date",
+          "venue",
+          "status",
+          "outcomes",
+          "top_selection",
+          "top_probability_pct"
+        ],
+        "properties": {
+          "event_id": { "type": "string" },
+          "sport": { "type": "string" },
+          "date": { "type": "string" },
+          "start_time": { "type": ["string", "null"] },
+          "venue": { "type": "string" },
+          "competition": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["completed", "scheduled"] },
+          "top_selection": { "type": "string" },
+          "top_probability_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+          "outcomes": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["selection", "label", "probability_pct", "model_probabilities_pct"],
+              "properties": {
+                "selection": { "type": "string" },
+                "label": { "type": "string" },
+                "probability_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+                "model_probabilities_pct": {
+                  "type": "object",
+                  "additionalProperties": { "type": "number", "minimum": 0, "maximum": 100 }
+                },
+                "market_odds_decimal": { "type": ["number", "null"], "minimum": 1.0 },
+                "fair_market_prob_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+                "edge_pct": { "type": ["number", "null"] },
+                "expected_value": { "type": ["number", "null"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "value_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event_id", "date", "venue", "selection", "label", "probability_pct"],
+        "properties": {
+          "event_id": { "type": "string" },
+          "date": { "type": "string" },
+          "venue": { "type": "string" },
+          "selection": { "type": "string" },
+          "label": { "type": "string" },
+          "probability_pct": { "type": "number" },
+          "market_odds_decimal": { "type": ["number", "null"] },
+          "fair_market_prob_pct": { "type": ["number", "null"] },
+          "edge_pct": { "type": ["number", "null"] },
+          "expected_value": { "type": ["number", "null"] }
+        }
+      }
+    }
+  }
+}

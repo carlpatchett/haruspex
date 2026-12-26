@@ -28,19 +28,19 @@ demo-racing:
 		--end-date 2025-10-15 \
 		--output data/raw \
 		--option include_upcoming=true
-	$(PYTHON) services/hydrator/hydrator_cli.py \
+	$(PYTHON) -m haruspex_hydrator.cli \
 		--sport horse_racing \
 		--input-dir data/raw \
 		--output-dir data/hydrated \
 		--duckdb-path data/duckdb/haruspex.duckdb
-	$(PYTHON) services/trainer/trainer_cli.py \
+	$(PYTHON) -m haruspex_trainer.cli \
 		--sport horse_racing \
 		--model-type all \
 		--cv-strategy walk_forward \
 		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-output-dir data/models \
 		--n-splits 4
-	$(PYTHON) services/predictor/predictor_cli.py \
+	$(PYTHON) -m haruspex_predictor.cli \
 		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-path data/models/horse_racing_stacked.joblib \
 		--output-path data/predictions/horse_racing_predictions.json \
@@ -51,26 +51,26 @@ demo-football:
 		--provider football-csv \
 		--input shared/samples/football_matches.csv \
 		--output data/raw
-	$(PYTHON) services/hydrator/hydrator_cli.py \
+	$(PYTHON) -m haruspex_hydrator.cli \
 		--sport football \
 		--input-dir data/raw \
 		--output-dir data/hydrated \
 		--duckdb-path data/duckdb/haruspex.duckdb
-	$(PYTHON) services/trainer/trainer_cli.py \
+	$(PYTHON) -m haruspex_trainer.cli \
 		--sport football \
 		--model-type all \
 		--cv-strategy walk_forward \
 		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-output-dir data/models \
 		--n-splits 4
-	$(PYTHON) services/predictor/predictor_cli.py \
+	$(PYTHON) -m haruspex_predictor.cli \
 		--duckdb-path data/duckdb/haruspex.duckdb \
 		--model-path data/models/football_stacked.joblib \
 		--output-path data/predictions/football_predictions.json \
 		--status-filter scheduled
 
 backtest-football:
-	$(PYTHON) services/trainer/backtest_cli.py \
+	$(PYTHON) -m haruspex_trainer.backtest_cli \
 		--sport football \
 		--model-type random_forest \
 		--odds-mode fundamental \
@@ -80,7 +80,7 @@ backtest-football:
 		--output-markdown data/reports/football_backtest.md
 
 backtest-racing:
-	$(PYTHON) services/trainer/backtest_cli.py \
+	$(PYTHON) -m haruspex_trainer.backtest_cli \
 		--sport horse_racing \
 		--model-type random_forest \
 		--odds-mode fundamental \

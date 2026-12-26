@@ -75,7 +75,7 @@ services:
       - --output-markdown
       - /data/reports/${SPORT:-football}_backtest.md
     depends_on:
-      hydrator:
+      predictor:
         condition: service_completed_successfully
     volumes:
       - ./data/duckdb:/data/duckdb

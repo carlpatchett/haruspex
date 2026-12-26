@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "haruspex-shared"
-version = "0.2.0"
+version = "1.0.0"
 description = "Shared multi-sport schemas, feature definitions, and anti-leakage hydration engine for Haruspex"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,7 +28,11 @@ dev = [
 ]
 
 [tool.setuptools]
-packages = ["haruspex_shared", "haruspex_shared.hydration"]
+packages = ["haruspex_shared", "haruspex_shared.hydration", "haruspex_shared.schemas"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+"haruspex_shared.schemas" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["../../tests/python"]
