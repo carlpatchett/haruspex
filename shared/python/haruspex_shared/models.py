@@ -26,6 +26,11 @@ def validate_event_dict(event: dict[str, Any]) -> None:
     jsonschema.validate(instance=event, schema=_load_schema("event_schema.json"))
 
 
+def validate_hydrated_dict(envelope: dict[str, Any]) -> None:
+    """Validate a hydrated event envelope against shared/schemas/hydrated_event_schema.json."""
+    jsonschema.validate(instance=envelope, schema=_load_schema("hydrated_event_schema.json"))
+
+
 def validate_prediction_dict(prediction: dict[str, Any]) -> None:
     """Validate prediction output against shared/schemas/prediction_schema.json."""
     jsonschema.validate(instance=prediction, schema=_load_schema("prediction_schema.json"))

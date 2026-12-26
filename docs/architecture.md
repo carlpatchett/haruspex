@@ -15,17 +15,19 @@ Haruspex separates high-throughput event ingestion (`.NET 10 LTS`) from analytic
    - Sorts events strictly by `(date, start_time, event_id)` and processes date-by-date.
    - **Structural Anti-Leakage Guard (`strip_outcome_for_hydration`):** wipes `winning_outcome` and every participant's `won`, `outcome_rank`, `outcome_status`, `score`, and `post_event_stats` *before* calling `plugin.extract_features(...)`.
    - Updates historical lookback state *after* feature extraction and *only* for `status == "completed"` events.
-   - Persists per-sport wide tables (`hydrated_horse_racing`, `hydrated_football`), serialized lookback snapshots (`hydration_state_snapshots`), and execution telemetry (`pipeline_runs`) into local DuckDB with idempotent upserts and optional two-stage MotherDuck sync (`md:...`).
+   - Validates raw payloads against `shared/schemas/event_schema.json` (routing malformed/invalid JSON to `data/quarantine/` and recording `rejected_events` in lineage) and validates hydrated envelopes against `hydrated_event_schema.json`.
+   - Persists per-sport wide tables (`hydrated_horse_racing`, `hydrated_football`), serialized lookback snapshots (`hydration_state_snapshots`), an exactly-once ledger (`processed_events`) for idempotent `--incremental` runs, and execution telemetry (`pipeline_runs`) into local DuckDB with idempotent upserts and optional two-stage MotherDuck sync (`md:...`).
 3. **Training & Walk-Forward Backtesting (`haruspex_trainer`):**
    - Supports both **`field_binary`** (`1` row per entrant, normalized across `event_id`) and **`multiclass`** (`1` row per match, native `K`-way probabilities).
    - Default **`ChronologicalEventSplit`** enforces `max(train_date) < min(val_date)` across expanding chronological windows (with `GroupKFold` available via `--cv-strategy group_kfold`).
    - Fits `OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)` and numeric medians strictly inside each CV fold, plus post-hoc OOF temperature calibration (`T`) and bookmaker-baseline scoring (`market_log_loss`, `market_brier_score`, `ECE`).
    - Supports `--odds-mode fundamental` (excludes `"market"` features for non-circular edge discovery) and `--odds-mode blended`.
    - Includes `haruspex-backtest` (`backtest_cli.py`) generating `backtest_schema.json` + Markdown calibration & flat/0.25x-Kelly staking scorecards.
-4. **Fast DuckDB-Backed Inference (`haruspex_predictor`):**
+4. **Fast DuckDB-Backed Inference (`haruspex_predictor`) & Read-Only Serving API (`haruspex_api`):**
    - Loads one or more self-contained `.joblib` `ModelBundle`s (`haruspex-predict` / `predictor_cli.py`).
    - Supports `O(upcoming_events)` inference directly from DuckDB (`--duckdb-path`) or incremental snapshot hydration (`--duckdb-path` + `--input-dir` with only new upcoming fixtures).
-   - Normalizes probabilities to `100.00%` per event, removes bookmaker overround proportionally, computes `edge_pct` and `expected_value`, and validates output against `shared/schemas/prediction_schema.json`.
+   - Normalizes probabilities to `100.00%` per event, removes bookmaker overround proportionally, computes `edge_pct` and `expected_value`, validates output against `shared/schemas/prediction_schema.json`, and logs batch runs to `pipeline_runs`.
+   - `services/api` (`haruspex-api`) exposes `/health`, `/catalog/status`, `/catalog/models`, and `/predictions/{sport}` over read-only DuckDB connections (`read_only=True`, `record_lineage=False`), inspectable from the CLI via `haruspex-status` (`make status`).
 
 ## Adding a New Sport (Rugby, Tennis, Cricket, etc.)
 

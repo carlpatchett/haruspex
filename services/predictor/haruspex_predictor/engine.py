@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ import numpy as np
 import pandas as pd
 from catboost import Pool
 from haruspex_hydrator.store import load_envelopes_from_duckdb, load_state_snapshot
+from haruspex_shared.catalog import record_pipeline_run
 from haruspex_shared.hydration.engine import HydrationEngine
 from haruspex_shared.models import normalize_raw_event, validate_prediction_dict
 from haruspex_shared.utils import safe_float
@@ -159,14 +161,16 @@ def _load_input_envelopes(
 
 def run_prediction_pipeline(
     model_paths: list[str],
-    output_path: str,
+    output_path: str | None = None,
     input_dir: str | None = None,
     duckdb_path: str | None = None,
     status_filter: str = "all",
     history_dir: str | None = None,
     min_edge_pct: float = 0.0,
+    record_lineage: bool = True,
 ) -> dict[str, Any]:
-    """Run calibrated multi-model inference and write schema-validated prediction JSON."""
+    """Run calibrated multi-model inference and optionally write schema-validated prediction JSON."""
+    t0 = time.perf_counter()
     bundles = [joblib.load(p) for p in model_paths]
     if not bundles:
         raise ValueError("At least one trained model bundle path is required")
@@ -324,7 +328,19 @@ def run_prediction_pipeline(
     }
     validate_prediction_dict(payload)
 
-    dest = Path(output_path)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    if output_path:
+        dest = Path(output_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+    if record_lineage and duckdb_path:
+        record_pipeline_run(
+            duckdb_path,
+            stage="predict",
+            sport=sport,
+            rows_written=len(event_predictions),
+            scheduled_events=sum(1 for e in event_predictions if e["status"] == "scheduled"),
+            completed_events=sum(1 for e in event_predictions if e["status"] == "completed"),
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+        )
     return payload

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier, Pool
+from haruspex_shared.catalog import record_pipeline_run, register_model_bundle
 from haruspex_shared.features import get_sport_config
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -341,6 +343,7 @@ def train_model(
     cv_strategy: str = "walk_forward",
 ) -> dict[str, Any]:
     """Train a calibrated single model or true OOF stacked ensemble and persist a ModelBundle .joblib."""
+    t0 = time.perf_counter()
     sport_key = sport.strip().lower()
     cfg = get_sport_config(sport_key)
     task_type: str = cfg["task_type"]
@@ -450,6 +453,16 @@ def train_model(
         }
         model_path = out_path / f"{sport_key}_stacked.joblib"
         joblib.dump(bundle, model_path)
+        if source.startswith("md:") or source.endswith(".duckdb"):
+            register_model_bundle(source, bundle, str(model_path))
+            record_pipeline_run(
+                source,
+                stage="train",
+                sport=sport_key,
+                rows_written=len(X),
+                completed_events=n_unique_events,
+                duration_ms=(time.perf_counter() - t0) * 1000.0,
+            )
         return {"model_path": str(model_path), "bundle": bundle, "cv_metrics": cv_metrics, "oof_preds": oof_meta}
 
     # Single base model training with walk-forward or GroupKFold CV
@@ -497,6 +510,16 @@ def train_model(
     }
     model_path = out_path / f"{sport_key}_{model_type}.joblib"
     joblib.dump(bundle, model_path)
+    if source.startswith("md:") or source.endswith(".duckdb"):
+        register_model_bundle(source, bundle, str(model_path))
+        record_pipeline_run(
+            source,
+            stage="train",
+            sport=sport_key,
+            rows_written=len(X),
+            completed_events=n_unique_events,
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+        )
     return {"model_path": str(model_path), "bundle": bundle, "cv_metrics": cv_metrics, "oof_preds": cal_oof}
 
 

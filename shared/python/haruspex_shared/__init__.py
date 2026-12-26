@@ -8,6 +8,7 @@ from .models import (
     normalize_raw_event,
     validate_backtest_dict,
     validate_event_dict,
+    validate_hydrated_dict,
     validate_prediction_dict,
 )
 from .utils import (
@@ -32,6 +33,7 @@ __all__ = [
     "normalize_raw_event",
     "validate_backtest_dict",
     "validate_event_dict",
+    "validate_hydrated_dict",
     "validate_prediction_dict",
     "extract_classgrade_num",
     "extract_prize_money",

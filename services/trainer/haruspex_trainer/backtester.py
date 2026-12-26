@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from haruspex_shared.catalog import record_pipeline_run
 from haruspex_shared.features import get_sport_config
 from haruspex_shared.models import validate_backtest_dict
 from sklearn.metrics import accuracy_score, brier_score_loss, log_loss
@@ -164,6 +166,7 @@ def run_walk_forward_backtest(
     output_markdown: str | None = None,
 ) -> dict[str, Any]:
     """Execute strictly chronological expanding-window out-of-sample backtest."""
+    t0 = time.perf_counter()
     sport_key = sport.strip().lower()
     cfg = get_sport_config(sport_key)
     task_type: str = cfg["task_type"]
@@ -293,5 +296,15 @@ def run_walk_forward_backtest(
         mpath = Path(output_markdown)
         mpath.parent.mkdir(parents=True, exist_ok=True)
         mpath.write_text(render_backtest_markdown(report), encoding="utf-8")
+
+    if source.startswith("md:") or source.endswith(".duckdb"):
+        record_pipeline_run(
+            source,
+            stage="backtest",
+            sport=sport_key,
+            rows_written=len(y_eval),
+            completed_events=total_events,
+            duration_ms=(time.perf_counter() - t0) * 1000.0,
+        )
 
     return report

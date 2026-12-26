@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "haruspex-api"
+version = "0.3.0"
+description = "Read-only FastAPI platform catalog and multi-sport inference serving layer"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "haruspex-shared",
+    "haruspex-hydrator",
+    "haruspex-predictor",
+]
+
+[project.scripts]
+haruspex-api = "haruspex_api.app:main"
+
+[tool.setuptools]
+packages = ["haruspex_api"]

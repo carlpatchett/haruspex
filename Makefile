@@ -4,7 +4,7 @@ PYTEST ?= $(shell if [ -x .venv/bin/pytest ]; then echo .venv/bin/pytest; else e
 RUFF ?= $(shell if [ -x .venv/bin/ruff ]; then echo .venv/bin/ruff; else echo ruff; fi)
 MYPY ?= $(shell if [ -x .venv/bin/mypy ]; then echo .venv/bin/mypy; else echo mypy; fi)
 
-.PHONY: build lint test test-dotnet test-python demo-racing demo-football backtest-football backtest-racing clean
+.PHONY: build lint test test-dotnet test-python demo-racing demo-football backtest-football backtest-racing status serve clean
 
 build:
 	$(DOTNET) build Haruspex.sln
@@ -89,5 +89,11 @@ backtest-racing:
 		--output-json data/reports/horse_racing_backtest.json \
 		--output-markdown data/reports/horse_racing_backtest.md
 
+status:
+	$(PYTHON) -m haruspex_shared.catalog --duckdb-path data/duckdb/haruspex.duckdb
+
+serve:
+	$(PYTHON) -m haruspex_api.app
+
 clean:
-	rm -rf data/raw data/hydrated data/duckdb data/models data/predictions data/reports
+	rm -rf data/raw data/hydrated data/quarantine data/duckdb data/models data/predictions data/reports

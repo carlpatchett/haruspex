@@ -4,11 +4,13 @@ members = [
     "services/hydrator",
     "services/trainer",
     "services/predictor",
+    "services/api",
 ]
 
 [tool.uv.sources]
 haruspex-shared = { workspace = true }
 haruspex-hydrator = { workspace = true }
+haruspex-predictor = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]

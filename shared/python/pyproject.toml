@@ -15,7 +15,11 @@ authors = [
 dependencies = [
     "numpy>=1.24.0",
     "jsonschema>=4.18.0",
+    "duckdb>=1.0.0",
 ]
+
+[project.scripts]
+haruspex-status = "haruspex_shared.catalog:main"
 
 [project.optional-dependencies]
 dev = [

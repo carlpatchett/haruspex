@@ -22,14 +22,19 @@ services:
       context: .
       dockerfile: services/hydrator/Dockerfile
     container_name: haruspex-hydrator
+    depends_on:
+      scraper:
+        condition: service_completed_successfully
     volumes:
       - ./data/raw:/data/raw:ro
       - ./data/hydrated:/data/hydrated
+      - ./data/quarantine:/data/quarantine
       - ./data/duckdb:/data/duckdb
     environment:
       - SPORT=${SPORT:-all}
       - INPUT_DIR=/data/raw
       - OUTPUT_DIR=/data/hydrated
+      - QUARANTINE_DIR=/data/quarantine
       - DUCKDB_PATH=/data/duckdb/haruspex.duckdb
       - MOTHERDUCK_TOKEN=${MOTHERDUCK_TOKEN:-}
 
@@ -38,9 +43,12 @@ services:
       context: .
       dockerfile: services/trainer/Dockerfile
     container_name: haruspex-trainer
+    depends_on:
+      hydrator:
+        condition: service_completed_successfully
     volumes:
       - ./data/hydrated:/data/hydrated:ro
-      - ./data/duckdb:/data/duckdb:ro
+      - ./data/duckdb:/data/duckdb
       - ./data/models:/data/models
       - ./data/reports:/data/reports
     environment:
@@ -51,22 +59,64 @@ services:
       - MODEL_TYPE=${MODEL_TYPE:-all}
       - CV_STRATEGY=${CV_STRATEGY:-walk_forward}
       - ODDS_MODE=${ODDS_MODE:-blended}
-      - N_SPLITS=${N_SPLITS:-5}
+      - N_SPLITS=${N_SPLITS:-4}
       - SEED=${SEED:-42}
       - FEATURE_GROUPS=${FEATURE_GROUPS:-}
+
+  backtester:
+    build:
+      context: .
+      dockerfile: services/trainer/Dockerfile
+    container_name: haruspex-backtester
+    entrypoint: ["haruspex-backtest"]
+    command:
+      - --output-json
+      - /data/reports/${SPORT:-football}_backtest.json
+      - --output-markdown
+      - /data/reports/${SPORT:-football}_backtest.md
+    depends_on:
+      hydrator:
+        condition: service_completed_successfully
+    volumes:
+      - ./data/duckdb:/data/duckdb
+      - ./data/reports:/data/reports
+    environment:
+      - SPORT=${SPORT:-football}
+      - MODEL_TYPE=${BACKTEST_MODEL_TYPE:-random_forest}
+      - ODDS_MODE=${BACKTEST_ODDS_MODE:-fundamental}
+      - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/haruspex.duckdb}
 
   predictor:
     build:
       context: .
       dockerfile: services/predictor/Dockerfile
     container_name: haruspex-predictor
+    depends_on:
+      trainer:
+        condition: service_completed_successfully
     volumes:
       - ./data/raw:/data/raw:ro
-      - ./data/duckdb:/data/duckdb:ro
+      - ./data/duckdb:/data/duckdb
       - ./data/models:/data/models:ro
       - ./data/predictions:/data/predictions
     environment:
       - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/haruspex.duckdb}
-      - MODEL_PATH=${MODEL_PATH:-/data/models/football_stacked.joblib}
-      - OUTPUT_PATH=/data/predictions/predictions.json
+      - MODEL_PATH=${MODEL_PATH:-/data/models/${SPORT:-football}_stacked.joblib}
+      - OUTPUT_PATH=/data/predictions/${SPORT:-football}_predictions.json
       - STATUS_FILTER=${STATUS_FILTER:-scheduled}
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    container_name: haruspex-api
+    profiles:
+      - api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data/duckdb:/data/duckdb:ro
+      - ./data/models:/data/models:ro
+    environment:
+      - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/haruspex.duckdb}
+      - MODELS_DIR=/data/models

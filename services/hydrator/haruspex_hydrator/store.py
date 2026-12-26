@@ -1,4 +1,4 @@
-"""Multi-sport DuckDB / MotherDuck persistence with state snapshots and pipeline lineage."""
+"""Multi-sport DuckDB / MotherDuck persistence with incremental watermarks, snapshots, and lineage."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from typing import Any
 
 import duckdb
 import pandas as pd
+from haruspex_shared.catalog import ensure_catalog_tables
 from haruspex_shared.features import get_sport_config
 
 METADATA_COLS = {
@@ -72,32 +73,52 @@ def envelopes_to_dataframe(envelopes: list[dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
-def _ensure_platform_tables(con: duckdb.DuckDBPyConnection) -> None:
-    con.execute(
-        """
-        CREATE TABLE IF NOT EXISTS hydration_state_snapshots (
-            sport VARCHAR PRIMARY KEY,
-            last_completed_date VARCHAR,
-            completed_events BIGINT,
-            state_pickle BLOB,
-            updated_at VARCHAR
-        )
-        """
-    )
-    con.execute(
-        """
-        CREATE TABLE IF NOT EXISTS pipeline_runs (
-            run_id VARCHAR PRIMARY KEY,
-            stage VARCHAR,
-            sport VARCHAR,
-            rows_written BIGINT,
-            completed_events BIGINT,
-            scheduled_events BIGINT,
-            duration_ms DOUBLE,
-            recorded_at VARCHAR
-        )
-        """
-    )
+def load_processed_event_ids(duckdb_path: str, sport: str) -> set[str]:
+    """Return event_ids whose settled outcomes were already applied to lookback state."""
+    sport_key = sport.strip().lower()
+    if not duckdb_path.startswith("md:") and not os.path.exists(duckdb_path):
+        return set()
+    con = duckdb.connect(duckdb_path, read_only=not duckdb_path.startswith("md:"))
+    try:
+        tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+        if "processed_events" not in tables:
+            return set()
+        rows = con.execute(
+            "SELECT event_id FROM processed_events WHERE sport = ? AND applied_to_state = TRUE",
+            [sport_key],
+        ).fetchall()
+        return {str(r[0]) for r in rows}
+    finally:
+        con.close()
+
+
+def load_snapshot_metadata(duckdb_path: str, sport: str) -> dict[str, Any] | None:
+    """Return prior snapshot state + watermark metadata for incremental hydration."""
+    sport_key = sport.strip().lower()
+    if not duckdb_path.startswith("md:") and not os.path.exists(duckdb_path):
+        return None
+    con = duckdb.connect(duckdb_path, read_only=not duckdb_path.startswith("md:"))
+    try:
+        tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+        if "hydration_state_snapshots" not in tables:
+            return None
+        row = con.execute(
+            """
+            SELECT last_completed_date, completed_events, state_pickle
+            FROM hydration_state_snapshots
+            WHERE sport = ?
+            """,
+            [sport_key],
+        ).fetchone()
+        if row is None or row[2] is None:
+            return None
+        return {
+            "last_completed_date": str(row[0] or ""),
+            "completed_events": int(row[1] or 0),
+            "state": pickle.loads(bytes(row[2])),
+        }
+    finally:
+        con.close()
 
 
 def save_hydrated_to_duckdb(
@@ -106,21 +127,23 @@ def save_hydrated_to_duckdb(
     duckdb_path: str,
     state: Any | None = None,
     duration_ms: float | None = None,
+    rejected_events: int = 0,
+    incremental: bool = False,
+    prior_completed_events: int = 0,
+    prior_last_completed_date: str = "",
 ) -> int:
-    """Persist hydrated envelopes, optional lookback state snapshot, and pipeline lineage into DuckDB."""
-    if not envelopes:
-        return 0
+    """Persist hydrated envelopes, incremental watermarks/snapshots, and pipeline lineage into DuckDB."""
     t0 = time.perf_counter()
     sport_key = sport.strip().lower()
     cfg = get_sport_config(sport_key)
     table_name = cfg["table_name"]
-    df = envelopes_to_dataframe(envelopes)
-    if df.empty:
-        return 0
+    df = envelopes_to_dataframe(envelopes) if envelopes else pd.DataFrame()
 
     completed_envs = [e for e in envelopes if e.get("status") == "completed"]
     scheduled_envs = [e for e in envelopes if e.get("status") == "scheduled"]
-    last_completed_date = max((str(e.get("date") or "") for e in completed_envs), default="")
+    batch_max_date = max((str(e.get("date") or "") for e in completed_envs), default="")
+    last_completed_date = max(prior_last_completed_date, batch_max_date) if incremental else batch_max_date
+    total_completed = (prior_completed_events + len(completed_envs)) if incremental else len(completed_envs)
 
     is_motherduck = duckdb_path.startswith("md:")
     local_path = f"temp_{table_name}.duckdb" if is_motherduck else duckdb_path
@@ -132,18 +155,32 @@ def save_hydrated_to_duckdb(
 
     con = duckdb.connect(local_path)
     try:
-        _ensure_platform_tables(con)
-        con.register("hydrated_batch", df)
-        existing_tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
-        if table_name not in existing_tables:
-            con.execute(f"CREATE TABLE {table_name} AS SELECT * FROM hydrated_batch")
-            con.execute(f"CREATE INDEX idx_{table_name}_date ON {table_name}(event_date)")
-            con.execute(f"CREATE INDEX idx_{table_name}_event ON {table_name}(event_id)")
-        else:
-            con.execute(f"DELETE FROM {table_name} WHERE row_id IN (SELECT row_id FROM hydrated_batch)")
-            con.execute(f"INSERT INTO {table_name} BY NAME SELECT * FROM hydrated_batch")
+        ensure_catalog_tables(con)
+        if not df.empty:
+            con.register("hydrated_batch", df)
+            existing_tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+            if table_name not in existing_tables:
+                con.execute(f"CREATE TABLE {table_name} AS SELECT * FROM hydrated_batch")
+                con.execute(f"CREATE INDEX idx_{table_name}_date ON {table_name}(event_date)")
+                con.execute(f"CREATE INDEX idx_{table_name}_event ON {table_name}(event_id)")
+            else:
+                con.execute(f"DELETE FROM {table_name} WHERE row_id IN (SELECT row_id FROM hydrated_batch)")
+                con.execute(f"INSERT INTO {table_name} BY NAME SELECT * FROM hydrated_batch")
 
         now_iso = datetime.now(UTC).isoformat()
+        if not incremental:
+            con.execute("DELETE FROM processed_events WHERE sport = ?", [sport_key])
+
+        if completed_envs:
+            con.executemany(
+                """
+                INSERT OR REPLACE INTO processed_events
+                (event_id, sport, event_date, applied_to_state, processed_at)
+                VALUES (?, ?, ?, TRUE, ?)
+                """,
+                [(e["event_id"], sport_key, str(e.get("date") or "")[:10], now_iso) for e in completed_envs],
+            )
+
         if state is not None:
             blob = pickle.dumps(state)
             con.execute(
@@ -152,33 +189,38 @@ def save_hydrated_to_duckdb(
                 (sport, last_completed_date, completed_events, state_pickle, updated_at)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                [sport_key, last_completed_date, len(completed_envs), blob, now_iso],
+                [sport_key, last_completed_date, total_completed, blob, now_iso],
             )
 
         elapsed_ms = duration_ms if duration_ms is not None else (time.perf_counter() - t0) * 1000.0
         con.execute(
             """
             INSERT INTO pipeline_runs
-            (run_id, stage, sport, rows_written, completed_events, scheduled_events, duration_ms, recorded_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            (run_id, stage, sport, rows_written, completed_events, scheduled_events, rejected_events, duration_ms, recorded_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 uuid.uuid4().hex,
-                "hydrate",
+                "hydrate_incremental" if incremental else "hydrate",
                 sport_key,
                 len(df),
                 len(completed_envs),
                 len(scheduled_envs),
+                int(rejected_events),
                 round(elapsed_ms, 2),
                 now_iso,
             ],
         )
-        res = con.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()
-        row_count = int(res[0]) if res is not None else 0
+        existing_after = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+        if table_name in existing_after:
+            res = con.execute(f"SELECT COUNT(*) FROM {table_name}").fetchone()
+            row_count = int(res[0]) if res is not None else 0
+        else:
+            row_count = 0
     finally:
         con.close()
 
-    if is_motherduck:
+    if is_motherduck and not df.empty:
         sync_table_to_motherduck(local_path, duckdb_path, table_name)
         if os.path.exists(local_path):
             os.remove(local_path)
@@ -188,23 +230,8 @@ def save_hydrated_to_duckdb(
 
 def load_state_snapshot(duckdb_path: str, sport: str) -> Any | None:
     """Load the persisted chronological lookback state snapshot for a sport from DuckDB."""
-    sport_key = sport.strip().lower()
-    if not duckdb_path.startswith("md:") and not os.path.exists(duckdb_path):
-        return None
-    con = duckdb.connect(duckdb_path, read_only=not duckdb_path.startswith("md:"))
-    try:
-        tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
-        if "hydration_state_snapshots" not in tables:
-            return None
-        row = con.execute(
-            "SELECT state_pickle FROM hydration_state_snapshots WHERE sport = ?",
-            [sport_key],
-        ).fetchone()
-        if row is None or row[0] is None:
-            return None
-        return pickle.loads(bytes(row[0]))
-    finally:
-        con.close()
+    meta = load_snapshot_metadata(duckdb_path, sport)
+    return meta["state"] if meta is not None else None
 
 
 def load_envelopes_from_duckdb(
