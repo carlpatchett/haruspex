@@ -9,8 +9,7 @@ COPY services/hydrator /app/services/hydrator
 
 RUN pip install --no-cache-dir /app/shared/python /app/services/hydrator
 
-RUN mkdir -p /data/raw /data/hydrated /data/duckdb \
-    && chmod +x hydrator_cli.py
+RUN mkdir -p /data/raw /data/hydrated /data/quarantine /data/duckdb
 
 ENV SPORT=all
 ENV INPUT_DIR=/data/raw

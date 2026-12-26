@@ -176,3 +176,75 @@ def test_football_hydration_is_leak_free_and_ignores_scheduled_in_history():
     assert f4["home_matches_played"] == 3
     assert f5["home_matches_played"] == 3
     assert f4["home_elo"] == f5["home_elo"]
+
+
+def _make_tennis_match(
+    date: str,
+    p1: str,
+    p2: str,
+    surface: str,
+    sets1: int | None,
+    sets2: int | None,
+    aces1: int = 8,
+    aces2: int = 5,
+) -> dict:
+    completed = sets1 is not None and sets2 is not None
+    winning = ("home" if sets1 > sets2 else "away") if completed else None  # type: ignore[operator]
+    return {
+        "event_id": f"tennis:{date}:tour:{p1.lower().replace(' ', '_')}_vs_{p2.lower().replace(' ', '_')}",
+        "sport": "tennis",
+        "competition": "ATP Tour",
+        "venue": "ATP Tour",
+        "date": date,
+        "start_time": "14:00",
+        "status": "completed" if completed else "scheduled",
+        "outcome_mode": "match_2way",
+        "possible_outcomes": ["home", "away"],
+        "winning_outcome": winning,
+        "market_odds": {"home": 1.65, "away": 2.30},
+        "metadata": {"surface": surface, "round": "QF", "best_of": "3"},
+        "participants": [
+            {
+                "name": p1,
+                "role": "home",
+                "slot": 1,
+                "score": sets1,
+                "won": (winning == "home") if completed else None,
+                "pre_event_attributes": {"side": "home", "ranking": 2},
+                "post_event_stats": {"aces": aces1, "double_faults": 2, "first_serve_won_pct": 76.0} if completed else {},
+            },
+            {
+                "name": p2,
+                "role": "away",
+                "slot": 2,
+                "score": sets2,
+                "won": (winning == "away") if completed else None,
+                "pre_event_attributes": {"side": "away", "ranking": 5},
+                "post_event_stats": {"aces": aces2, "double_faults": 3, "first_serve_won_pct": 71.0} if completed else {},
+            },
+        ],
+    }
+
+
+def test_tennis_hydration_is_leak_free_and_tracks_surface_elo():
+    m1 = _make_tennis_match("2025-04-10", "Carlos Alcaraz", "Jannik Sinner", "Clay", 2, 0, aces1=9, aces2=4)
+    m2 = _make_tennis_match("2025-05-15", "Carlos Alcaraz", "Jannik Sinner", "Clay", 2, 1, aces1=12, aces2=7)
+    m3_hard = _make_tennis_match("2025-08-20", "Carlos Alcaraz", "Jannik Sinner", "Hard", 0, 2, aces1=5, aces2=15)
+    m4_sched = _make_tennis_match("2025-11-12", "Carlos Alcaraz", "Jannik Sinner", "Hard", None, None)
+
+    baseline = HydrationEngine("tennis").hydrate_events([m1, m2, m3_hard, m4_sched])
+
+    # Mutating m2 outcomes & aces must NOT affect m2's pre-match features
+    m2_mut = copy.deepcopy(m2)
+    m2_mut["winning_outcome"] = "away"
+    m2_mut["participants"][0]["score"] = 0
+    m2_mut["participants"][1]["score"] = 2
+    m2_mut["participants"][0]["post_event_stats"]["aces"] = 40
+    mutated = HydrationEngine("tennis").hydrate_events([m1, m2_mut, m3_hard, m4_sched])
+
+    assert baseline[1]["rows"][0]["features"] == mutated[1]["rows"][0]["features"]
+    # Clay Elo increased for Alcaraz after m1, while Hard Elo remained at initial 1500 before m3_hard
+    assert baseline[1]["rows"][0]["features"]["home_surface_elo"] > 1500.0
+    assert baseline[2]["rows"][0]["features"]["home_surface_elo"] == 1500.0
+    # After m3_hard loss on Hard, Alcaraz's Hard Elo drops below 1500 on m4_sched
+    assert baseline[3]["rows"][0]["features"]["home_surface_elo"] < 1500.0

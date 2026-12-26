@@ -411,8 +411,12 @@ def run_walk_forward_backtest(
         acc = float(accuracy_score(y_eval, np.argmax(cal_proba, axis=1)))
         total_events = len(y_eval)
 
-        req = ("market_odds_home", "market_odds_draw", "market_odds_away")
-        if n_classes == 3 and all(c in meta_eval.columns for c in req):
+        req: tuple[str, ...] = (
+            ("market_odds_home", "market_odds_away")
+            if n_classes == 2
+            else ("market_odds_home", "market_odds_draw", "market_odds_away")
+        )
+        if n_classes in (2, 3) and all(c in meta_eval.columns for c in req):
             odds_mat = np.column_stack([pd.to_numeric(meta_eval[c], errors="coerce").to_numpy(dtype=np.float64) for c in req])
             for i in range(len(y_eval)):
                 row_odds = odds_mat[i]

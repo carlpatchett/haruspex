@@ -13,8 +13,7 @@ COPY services/trainer /app/services/trainer
 
 RUN pip install --no-cache-dir /app/shared/python /app/services/trainer
 
-RUN mkdir -p /data/hydrated /data/duckdb /data/models /data/reports \
-    && chmod +x trainer_cli.py backtest_cli.py
+RUN mkdir -p /data/hydrated /data/duckdb /data/models /data/reports
 
 ENV SPORT=football
 ENV DUCKDB_PATH=/data/duckdb/haruspex.duckdb

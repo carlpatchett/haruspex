@@ -274,6 +274,89 @@ SPORT_CONFIGS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "tennis": {
+        "table_name": "hydrated_tennis",
+        "task_type": "multiclass",
+        "target_column": "outcome_label",
+        "outcome_classes": ["home", "away"],
+        "categorical_features": [
+            "surface",
+            "round",
+            "tournament",
+        ],
+        "feature_groups": {
+            "elo": {
+                "description": "Overall and surface-specific (Hard/Clay/Grass) pre-match Elo ratings",
+                "features": [
+                    "home_elo",
+                    "away_elo",
+                    "elo_diff",
+                    "home_surface_elo",
+                    "away_surface_elo",
+                    "surface_elo_diff",
+                    "blended_elo_win_exp",
+                ],
+            },
+            "form": {
+                "description": "Rolling win rates, surface win rates, and rest days",
+                "features": [
+                    "home_rest_days",
+                    "away_rest_days",
+                    "rest_days_diff",
+                    "home_matches_played",
+                    "away_matches_played",
+                    "home_win_rate_5",
+                    "away_win_rate_5",
+                    "home_win_rate_10",
+                    "away_win_rate_10",
+                    "home_surface_win_rate_10",
+                    "away_surface_win_rate_10",
+                ],
+            },
+            "serve_stats": {
+                "description": "Strictly historical rolling aces, double faults, 1st-serve won %, and set differential",
+                "features": [
+                    "home_aces_avg_5",
+                    "away_aces_avg_5",
+                    "home_df_avg_5",
+                    "away_df_avg_5",
+                    "home_first_serve_won_avg_5",
+                    "away_first_serve_won_avg_5",
+                    "home_set_diff_avg_5",
+                    "away_set_diff_avg_5",
+                ],
+            },
+            "head_to_head": {
+                "description": "Historical head-to-head record between the two players",
+                "features": [
+                    "h2h_meetings",
+                    "h2h_home_win_rate",
+                ],
+            },
+            "context": {
+                "description": "Surface, tournament round, format, and pre-match ranking context",
+                "features": [
+                    "surface",
+                    "round",
+                    "tournament",
+                    "best_of",
+                    "home_ranking",
+                    "away_ranking",
+                    "ranking_diff",
+                ],
+            },
+            "market": {
+                "description": "Bookmaker 2-way decimal odds and fair overround-adjusted probabilities",
+                "features": [
+                    "market_odds_home",
+                    "market_odds_away",
+                    "market_prob_home",
+                    "market_prob_away",
+                    "market_overround",
+                ],
+            },
+        },
+    },
 }
 
 

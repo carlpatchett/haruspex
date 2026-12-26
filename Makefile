@@ -4,7 +4,7 @@ PYTEST ?= $(shell if [ -x .venv/bin/pytest ]; then echo .venv/bin/pytest; else e
 RUFF ?= $(shell if [ -x .venv/bin/ruff ]; then echo .venv/bin/ruff; else echo ruff; fi)
 MYPY ?= $(shell if [ -x .venv/bin/mypy ]; then echo .venv/bin/mypy; else echo mypy; fi)
 
-.PHONY: build lint test test-dotnet test-python demo-racing demo-football backtest-football backtest-racing status serve clean
+.PHONY: build lint test test-dotnet test-python demo-racing demo-football demo-tennis backtest-football backtest-tennis backtest-racing status serve clean
 
 build:
 	$(DOTNET) build Haruspex.sln
@@ -69,6 +69,29 @@ demo-football:
 		--output-path data/predictions/football_predictions.json \
 		--status-filter scheduled
 
+demo-tennis:
+	$(DOTNET) run --project services/scraper -- \
+		--provider tennis-csv \
+		--input shared/samples/tennis_matches.csv \
+		--output data/raw
+	$(PYTHON) -m haruspex_hydrator.cli \
+		--sport tennis \
+		--input-dir data/raw \
+		--output-dir data/hydrated \
+		--duckdb-path data/duckdb/haruspex.duckdb
+	$(PYTHON) -m haruspex_trainer.cli \
+		--sport tennis \
+		--model-type all \
+		--cv-strategy walk_forward \
+		--duckdb-path data/duckdb/haruspex.duckdb \
+		--model-output-dir data/models \
+		--n-splits 4
+	$(PYTHON) -m haruspex_predictor.cli \
+		--duckdb-path data/duckdb/haruspex.duckdb \
+		--model-path data/models/tennis_stacked.joblib \
+		--output-path data/predictions/tennis_predictions.json \
+		--status-filter scheduled
+
 backtest-football:
 	$(PYTHON) -m haruspex_trainer.backtest_cli \
 		--sport football \
@@ -78,6 +101,16 @@ backtest-football:
 		--n-splits 4 \
 		--output-json data/reports/football_backtest.json \
 		--output-markdown data/reports/football_backtest.md
+
+backtest-tennis:
+	$(PYTHON) -m haruspex_trainer.backtest_cli \
+		--sport tennis \
+		--model-type random_forest \
+		--odds-mode fundamental \
+		--duckdb-path data/duckdb/haruspex.duckdb \
+		--n-splits 4 \
+		--output-json data/reports/tennis_backtest.json \
+		--output-markdown data/reports/tennis_backtest.md
 
 backtest-racing:
 	$(PYTHON) -m haruspex_trainer.backtest_cli \

@@ -207,3 +207,114 @@ def test_e2e_horse_racing_pipeline_normalizes_field_probabilities(tmp_path: Path
         assert len(ev["outcomes"]) == 6
         total_pct = sum(o["probability_pct"] for o in ev["outcomes"])
         assert abs(total_pct - 100.0) < 0.05
+
+
+def test_e2e_tennis_match_2way_pipeline_train_predict_and_backtest(tmp_path: Path):
+    import csv
+
+    from haruspex_shared.models import validate_backtest_dict
+    from haruspex_trainer.backtester import run_walk_forward_backtest
+
+    raw_dir = tmp_path / "raw_tennis"
+    hyd_dir = tmp_path / "hydrated_tennis"
+    db_path = tmp_path / "haruspex_tennis.duckdb"
+    model_dir = tmp_path / "models_tennis"
+    pred_path = tmp_path / "predictions_tennis.json"
+
+    csv_path = REPO_ROOT / "shared" / "samples" / "tennis_matches.csv"
+    assert csv_path.exists()
+    try:
+        _run_scraper(["--provider", "tennis-csv", "--input", str(csv_path), "--output", str(raw_dir)])
+    except (OSError, RuntimeError):
+        with csv_path.open() as f:
+            for row in csv.DictReader(f):
+                dt = row["Date"]
+                p1, p2 = row["Player1"], row["Player2"]
+                comp = bool(row["Winner"] and row["Sets1"] and row["Sets2"])
+                win = ("home" if row["Winner"] == p1 else "away") if comp else None
+                tour_slug = row["Tournament"].lower().replace(" ", "_")
+                ev = {
+                    "event_id": f"tennis:{dt}:{tour_slug}:{p1.lower().replace(' ', '_')}_vs_{p2.lower().replace(' ', '_')}",
+                    "sport": "tennis",
+                    "competition": row["Tournament"],
+                    "venue": row["Tournament"],
+                    "date": dt,
+                    "start_time": row["Time"],
+                    "status": "completed" if comp else "scheduled",
+                    "outcome_mode": "match_2way",
+                    "possible_outcomes": ["home", "away"],
+                    "winning_outcome": win,
+                    "market_odds": {"home": float(row["Odds1"]), "away": float(row["Odds2"])},
+                    "metadata": {"surface": row["Surface"], "round": row["Round"], "best_of": row["BestOf"]},
+                    "participants": [
+                        {
+                            "name": p1,
+                            "role": "home",
+                            "slot": 1,
+                            "score": int(row["Sets1"]) if comp else None,
+                            "won": (win == "home") if comp else None,
+                            "pre_event_attributes": {"side": "home", "ranking": int(row["Rank1"])},
+                            "post_event_stats": {
+                                "aces": int(row["Aces1"]),
+                                "double_faults": int(row["DF1"]),
+                                "first_serve_won_pct": float(row["FirstServeWonPct1"]),
+                            }
+                            if comp
+                            else {},
+                        },
+                        {
+                            "name": p2,
+                            "role": "away",
+                            "slot": 2,
+                            "score": int(row["Sets2"]) if comp else None,
+                            "won": (win == "away") if comp else None,
+                            "pre_event_attributes": {"side": "away", "ranking": int(row["Rank2"])},
+                            "post_event_stats": {
+                                "aces": int(row["Aces2"]),
+                                "double_faults": int(row["DF2"]),
+                                "first_serve_won_pct": float(row["FirstServeWonPct2"]),
+                            }
+                            if comp
+                            else {},
+                        },
+                    ],
+                }
+                dest = raw_dir / "tennis" / dt / row["Tournament"] / f"{ev['event_id'].split(':')[-1]}.json"
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(json.dumps(ev))
+
+    counts = hydrate_directory(str(raw_dir), str(hyd_dir), str(db_path), sport="tennis", mode="both")
+    assert counts["tennis"] == 240
+
+    cb = train_model("tennis", "catboost", str(db_path), str(model_dir), n_splits=3, seed=42)
+    lgb = train_model("tennis", "lightgbm", str(db_path), str(model_dir), n_splits=3, seed=42)
+    stk = train_model("tennis", "stacked", str(db_path), str(model_dir), n_splits=3, seed=42)
+    assert "roc_auc" in cb["cv_metrics"]
+    assert cb["cv_metrics"]["market_log_loss"] is not None
+
+    payload = run_prediction_pipeline(
+        model_paths=[cb["model_path"], lgb["model_path"], stk["model_path"]],
+        duckdb_path=str(db_path),
+        output_path=str(pred_path),
+        status_filter="scheduled",
+    )
+    validate_prediction_dict(payload)
+    assert payload["sport"] == "tennis"
+    assert len(payload["events"]) == 8
+    for ev in payload["events"]:
+        assert len(ev["outcomes"]) == 2
+        total_pct = sum(o["probability_pct"] for o in ev["outcomes"])
+        assert abs(total_pct - 100.0) < 0.05
+        assert all(o["edge_pct"] is not None for o in ev["outcomes"])
+
+    bt = run_walk_forward_backtest(
+        sport="tennis",
+        model_type="random_forest",
+        source=str(db_path),
+        odds_mode="fundamental",
+        n_splits=3,
+        seed=42,
+    )
+    validate_backtest_dict(bt)
+    assert bt["metrics"]["market_log_loss"] is not None
+    assert bt["staking"]["flat"]["total_bets"] <= bt["total_events"]

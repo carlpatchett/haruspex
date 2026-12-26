@@ -32,7 +32,7 @@ def create_app(
 
     api = FastAPI(
         title="Haruspex Platform API",
-        version="1.0.0",
+        version="1.1.0",
         description="Read-only multi-sport feature catalog, model registry, and calibrated probability serving API.",
     )
 

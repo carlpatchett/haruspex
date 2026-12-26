@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "haruspex-shared"
-version = "1.0.0"
+version = "1.1.0"
 description = "Shared multi-sport schemas, feature definitions, and anti-leakage hydration engine for Haruspex"
 readme = "README.md"
 requires-python = ">=3.10"

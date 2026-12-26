@@ -4,13 +4,13 @@
 
 Polyglot (`.NET 10 LTS` + `Python 3.12`) **multi-sport data engineering & predictive ML platform** for calibrated event outcome probabilities, walk-forward backtesting, and market-odds value detection.
 
-Supports both **multi-entrant field sports** (`horse_racing`, 100+ chronological features) and **head-to-head match sports** (`football` 3-way `Home / Draw / Away` with dynamic Elo, rolling form, attack/defense, H2H, and market overround removal — extensible to Rugby, Tennis, and Cricket).
+Supports all three canonical outcome topologies defined in `event_schema.json`: **multi-entrant field sports** (`horse_racing` `participant_win`, 100+ chronological features), **3-way head-to-head match sports** (`football` `match_3way` with dynamic Elo, rolling form, attack/defense, H2H, and market overround removal), and **2-way head-to-head match sports** (`tennis` `match_2way` with overall + surface-specific `Hard` / `Clay` / `Grass` Elo and serve telemetry) — extensible to Rugby and Cricket.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    P["Built-in Providers (football-csv, sample-racing)<br/>+ Local Gitignored Plugins (.scrapers/)"] --> S["services/scraper (.NET 10 LTS)"]
+    P["Built-in Providers (football-csv, tennis-csv, sample-racing)<br/>+ Local Gitignored Plugins (.scrapers/)"] --> S["services/scraper (.NET 10 LTS)"]
     S -->|"event_schema.json<br/>(pre_event vs post_event)"| Raw["data/raw (JSON)"]
     Raw --> H["haruspex-hydrator (Python 3.12)<br/>Anti-Leakage + Incremental Resume"]
     H -.->|"Schema-invalid payloads"| Q["data/quarantine (Dead-Letter)"]
@@ -58,6 +58,10 @@ make test-python
 make demo-football
 make backtest-football
 
+# Tennis (240-match ATP season across Hard/Clay/Grass: 232 settled + 8 scheduled ATP Finals fixtures)
+make demo-tennis
+make backtest-tennis
+
 # Horse Racing (N-entrant field win probabilities -> DuckDB -> Walk-Forward Train -> Predict -> Backtest)
 make demo-racing
 make backtest-racing
@@ -100,14 +104,16 @@ To plug in a private local scraper without committing site-specific code, see [`
 | :--- | ---: | ---: | ---: | :--- |
 | `hydrated_football` | 380 | 370 | 10 | 2024-08-17 .. 2025-05-25 |
 | `hydrated_horse_racing` | 720 | 84 | 6 | 2025-10-01 .. 2025-10-15 |
+| `hydrated_tennis` | 240 | 232 | 8 | 2025-01-15 .. 2025-11-12 |
 
 | Model ID | CV | Temp `T` | LogLoss | Market LL | ECE | Accuracy |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
 | `football:random_forest:blended` | `walk_forward` | 3.15 | 1.0840 | 1.0512 | 0.0250 | 40.6% |
 | `football:catboost:blended` | `walk_forward` | 3.95 | 1.0902 | 1.0512 | 0.0199 | 37.9% |
-| `football:stacked:blended` | `walk_forward` | 2.06 | 1.0917 | 1.0512 | 0.0213 | 38.6% |
-| `horse_racing:random_forest:blended` | `walk_forward` | 0.74 | 0.2813 | 0.3334 | 0.0140 | 43.9% |
-| `horse_racing:catboost:blended` | `walk_forward` | 1.06 | 0.2813 | 0.3334 | 0.0279 | 48.5% |
+| `tennis:random_forest:blended` | `walk_forward` | 1.12 | 0.6316 | 0.6088 | 0.0278 | 63.6% |
+| `tennis:catboost:blended` | `walk_forward` | 2.25 | 0.6475 | 0.6088 | 0.0397 | 65.2% |
+| `horse_racing:random_forest:blended` | `walk_forward` | 1.05 | 0.2999 | 0.3368 | 0.0331 | 36.4% |
+| `horse_racing:catboost:blended` | `walk_forward` | 1.43 | 0.3004 | 0.3368 | 0.0418 | 33.3% |
 
 ### Walk-Forward Backtest Scorecard (`data/reports/football_backtest.md`)
 
@@ -161,6 +167,7 @@ To plug in a private local scraper without committing site-specific code, see [`
 ## Documentation
 
 - [Architecture, DuckDB Lineage, Walk-Forward Calibration & Adding New Sports](docs/architecture.md)
+- Architecture Decision Records: [ADR 001 (Polyglot `.NET 10` / `Python`)](docs/adr/001-polyglot-dotnet-python-boundary.md) · [ADR 002 (DuckDB Single-Writer & Read-Only Serving)](docs/adr/002-duckdb-single-writer-readonly-serving.md) · [ADR 003 (Anti-Leakage & Causal Calibration)](docs/adr/003-structural-anti-leakage-and-causal-calibration.md)
 - [Custom Local Ingestion Plugins](.scrapers/README.md)
 - Service guides: [`services/scraper`](services/scraper/README.md), [`services/hydrator`](services/hydrator/README.md), [`services/trainer`](services/trainer/README.md), [`services/predictor`](services/predictor/README.md), [`services/api`](services/api/README.md), [`shared`](shared/README.md)
 

@@ -45,10 +45,12 @@ jobs:
         run: dotnet build Haruspex.sln
       - name: Run Python Unit, Platform & E2E Tests
         run: pytest tests/python -v -W error::pandas.errors.PerformanceWarning
-      - name: Run End-to-End Football, Horse Racing, Backtests & Catalog Status
+      - name: Run End-to-End Football, Tennis, Horse Racing, Backtests & Catalog Status
         run: |
           make demo-football PYTHON=python
           make backtest-football PYTHON=python
+          make demo-tennis PYTHON=python
+          make backtest-tennis PYTHON=python
           make demo-racing PYTHON=python
           make backtest-racing PYTHON=python
           make status PYTHON=python

@@ -98,7 +98,7 @@ def transform_features(
 
 def _build_base_estimator(model_type: str, task_type: str, n_classes: int, seed: int) -> Any:
     if model_type == "catboost":
-        loss = "MultiClass" if task_type == "multiclass" else "Logloss"
+        loss = "MultiClass" if (task_type == "multiclass" and n_classes > 2) else "Logloss"
         return CatBoostClassifier(
             iterations=250,
             learning_rate=0.04,
@@ -110,7 +110,7 @@ def _build_base_estimator(model_type: str, task_type: str, n_classes: int, seed:
             allow_writing_files=False,
         )
     if model_type == "lightgbm":
-        if task_type == "multiclass":
+        if task_type == "multiclass" and n_classes > 2:
             return lgb.LGBMClassifier(
                 objective="multiclass",
                 num_class=n_classes,
@@ -246,8 +246,12 @@ def _compute_market_baseline(
         brier = float(brier_score_loss(y_true, mkt_p))
         return {"market_log_loss": round(ll, 5), "market_brier_score": round(brier, 5)}
 
-    req = ("market_odds_home", "market_odds_draw", "market_odds_away")
-    if n_classes != 3 or not all(c in meta_df.columns for c in req):
+    req: tuple[str, ...] = (
+        ("market_odds_home", "market_odds_away")
+        if n_classes == 2
+        else ("market_odds_home", "market_odds_draw", "market_odds_away")
+    )
+    if n_classes not in (2, 3) or not all(c in meta_df.columns for c in req):
         return {"market_log_loss": None, "market_brier_score": None}
     odds_mat = np.column_stack([pd.to_numeric(meta_df[c], errors="coerce").to_numpy(dtype=np.float64) for c in req])
     if not (np.isfinite(odds_mat).all() and (odds_mat >= 1.0).all()):
@@ -310,7 +314,10 @@ def _compute_metrics(
         **market_stats,
     }
     if len(np.unique(y_true)) == n_classes:
-        metrics["roc_auc_ovr"] = round(float(roc_auc_score(y_true, proba, multi_class="ovr")), 5)
+        if n_classes == 2:
+            metrics["roc_auc"] = round(float(roc_auc_score(y_true, proba[:, 1])), 5)
+        else:
+            metrics["roc_auc_ovr"] = round(float(roc_auc_score(y_true, proba, multi_class="ovr")), 5)
     return metrics
 
 

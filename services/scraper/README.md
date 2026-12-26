@@ -11,6 +11,9 @@ dotnet run --project services/scraper -- --list-providers
 # Ingest football-data.co.uk CSV (defaults to shared/samples/football_matches.csv)
 dotnet run --project services/scraper -- --provider football-csv --output data/raw
 
+# Ingest ATP-style tennis CSV (defaults to shared/samples/tennis_matches.csv)
+dotnet run --project services/scraper -- --provider tennis-csv --output data/raw
+
 # Generate synthetic multi-day horse racing events (+ scheduled final day)
 dotnet run --project services/scraper -- \
   --provider sample-racing \

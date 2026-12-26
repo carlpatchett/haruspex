@@ -134,4 +134,8 @@ def _create_default_plugin(sport: str) -> SportHydrationPlugin:
         from .football import FootballHydrationPlugin
 
         return FootballHydrationPlugin()
+    if sport == "tennis":
+        from .tennis import TennisHydrationPlugin
+
+        return TennisHydrationPlugin()
     raise ValueError(f"No hydration plugin registered for sport '{sport}'")

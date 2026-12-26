@@ -1,0 +1,241 @@
+Tournament,Date,Time,Surface,Round,BestOf,Player1,Player2,Rank1,Rank2,Sets1,Sets2,Winner,Aces1,Aces2,DF1,DF2,FirstServeWonPct1,FirstServeWonPct2,Odds1,Odds2
+Australian Open,2025-01-15,11:00,Hard,R32,5,Casper Ruud,Hubert Hurkacz,7,16,1,3,Hubert Hurkacz,21,13,3,1,62.7,78.9,1.86,1.97
+Australian Open,2025-01-15,13:00,Hard,R32,5,Novak Djokovic,Carlos Alcaraz,4,2,3,1,Novak Djokovic,9,12,2,8,80.8,72.3,2.03,1.81
+Australian Open,2025-01-15,15:00,Hard,R32,5,Ben Shelton,Lorenzo Musetti,14,15,3,1,Ben Shelton,19,11,5,8,79.1,70.6,1.54,2.52
+Australian Open,2025-01-16,17:00,Hard,R32,5,Lorenzo Musetti,Taylor Fritz,15,6,3,1,Lorenzo Musetti,10,16,1,7,79.8,76.9,3.49,1.32
+Australian Open,2025-01-16,19:30,Hard,R32,5,Jannik Sinner,Hubert Hurkacz,1,16,3,0,Jannik Sinner,10,7,1,5,87.3,74.6,1.16,5.52
+Australian Open,2025-01-16,11:00,Hard,R32,5,Daniil Medvedev,Novak Djokovic,5,4,1,3,Novak Djokovic,11,12,3,5,78.9,72.9,2.33,1.62
+Australian Open,2025-01-17,13:00,Hard,R16,5,Grigor Dimitrov,Carlos Alcaraz,10,2,0,3,Carlos Alcaraz,9,9,1,4,72.8,79.1,3.97,1.26
+Australian Open,2025-01-17,15:00,Hard,R16,5,Jannik Sinner,Casper Ruud,1,7,3,0,Jannik Sinner,8,9,5,1,72.3,69.1,1.19,4.93
+Australian Open,2025-01-17,17:00,Hard,R16,5,Ben Shelton,Alexander Zverev,14,3,3,0,Ben Shelton,10,12,5,3,70.3,74.8,3.01,1.4
+Australian Open,2025-01-18,19:30,Hard,R16,5,Novak Djokovic,Carlos Alcaraz,4,2,2,3,Carlos Alcaraz,16,14,4,5,72.7,77.1,2.09,1.77
+Australian Open,2025-01-18,11:00,Hard,R16,5,Tommy Paul,Holger Rune,12,13,3,1,Tommy Paul,19,8,1,6,79.7,75.1,1.85,1.99
+Australian Open,2025-01-18,13:00,Hard,R16,5,Novak Djokovic,Casper Ruud,4,7,3,1,Novak Djokovic,17,12,7,1,80.7,68.9,1.38,3.12
+Australian Open,2025-01-19,15:00,Hard,QF,5,Carlos Alcaraz,Daniil Medvedev,2,5,0,3,Daniil Medvedev,2,11,3,3,72.8,82.6,1.56,2.47
+Australian Open,2025-01-19,17:00,Hard,QF,5,Andrey Rublev,Stefanos Tsitsipas,8,11,0,3,Stefanos Tsitsipas,11,5,1,2,78.8,78.0,1.59,2.41
+Australian Open,2025-01-19,19:30,Hard,QF,5,Daniil Medvedev,Holger Rune,5,13,3,0,Daniil Medvedev,18,9,3,3,79.2,68.8,1.4,3.04
+Australian Open,2025-01-20,11:00,Hard,QF,5,Alexander Zverev,Hubert Hurkacz,3,16,3,2,Alexander Zverev,13,12,6,6,81.2,73.2,1.33,3.39
+Australian Open,2025-01-20,13:00,Hard,QF,5,Hubert Hurkacz,Grigor Dimitrov,16,10,3,0,Hubert Hurkacz,5,11,3,1,80.4,74.0,2.08,1.77
+Australian Open,2025-01-20,15:00,Hard,QF,5,Ben Shelton,Andrey Rublev,14,8,3,2,Ben Shelton,24,15,3,5,79.0,70.6,2.26,1.66
+Australian Open,2025-01-21,17:00,Hard,SF,5,Tommy Paul,Ben Shelton,12,14,1,3,Ben Shelton,13,13,3,2,67.6,84.4,1.97,1.86
+Australian Open,2025-01-21,19:30,Hard,SF,5,Taylor Fritz,Alexander Zverev,6,3,2,3,Alexander Zverev,21,17,9,9,78.3,82.0,2.27,1.65
+Australian Open,2025-01-21,11:00,Hard,SF,5,Jannik Sinner,Alexander Zverev,1,3,3,2,Jannik Sinner,15,18,3,3,78.9,71.2,1.46,2.77
+Australian Open,2025-01-22,13:00,Hard,SF,5,Stefanos Tsitsipas,Novak Djokovic,11,4,1,3,Novak Djokovic,10,11,1,5,68.9,88.4,3.93,1.27
+Australian Open,2025-01-22,15:00,Hard,SF,5,Taylor Fritz,Carlos Alcaraz,6,2,2,3,Carlos Alcaraz,20,16,5,4,77.4,75.5,2.65,1.5
+Australian Open,2025-01-22,17:00,Hard,SF,5,Andrey Rublev,Casper Ruud,8,7,0,3,Casper Ruud,4,5,1,1,70.0,77.6,1.75,2.11
+Australian Open,2025-01-23,19:30,Hard,F,5,Grigor Dimitrov,Carlos Alcaraz,10,2,0,3,Carlos Alcaraz,7,10,4,3,61.3,79.9,3.22,1.36
+Australian Open,2025-01-23,11:00,Hard,F,5,Alex de Minaur,Alexander Zverev,9,3,3,1,Alex de Minaur,5,12,5,2,77.7,79.7,2.59,1.52
+Australian Open,2025-01-23,13:00,Hard,F,5,Alex de Minaur,Novak Djokovic,9,4,1,3,Novak Djokovic,8,14,6,9,66.7,72.6,3.1,1.38
+Australian Open,2025-01-24,15:00,Hard,F,5,Casper Ruud,Jannik Sinner,7,1,1,3,Jannik Sinner,11,20,3,1,74.4,80.9,4.36,1.23
+Australian Open,2025-01-24,17:00,Hard,F,5,Taylor Fritz,Holger Rune,6,13,0,3,Holger Rune,5,6,2,4,68.5,78.4,1.47,2.74
+Australian Open,2025-01-24,19:30,Hard,F,5,Lorenzo Musetti,Taylor Fritz,15,6,3,1,Lorenzo Musetti,13,7,1,0,80.7,76.5,3.25,1.36
+Indian Wells,2025-03-08,11:00,Hard,R32,3,Tommy Paul,Alexander Zverev,12,3,0,2,Alexander Zverev,6,9,1,2,65.5,75.9,3.12,1.38
+Indian Wells,2025-03-08,13:00,Hard,R32,3,Ben Shelton,Stefanos Tsitsipas,14,11,2,1,Ben Shelton,12,15,2,2,81.0,69.6,1.77,2.09
+Indian Wells,2025-03-08,15:00,Hard,R32,3,Holger Rune,Stefanos Tsitsipas,13,11,0,2,Stefanos Tsitsipas,1,2,1,0,70.5,77.8,1.89,1.93
+Indian Wells,2025-03-09,17:00,Hard,R32,3,Alex de Minaur,Taylor Fritz,9,6,0,2,Taylor Fritz,4,9,3,3,67.7,85.1,2.13,1.74
+Indian Wells,2025-03-09,19:30,Hard,R32,3,Jannik Sinner,Stefanos Tsitsipas,1,11,2,1,Jannik Sinner,9,4,0,1,79.0,68.6,1.16,5.38
+Indian Wells,2025-03-09,11:00,Hard,R32,3,Ben Shelton,Novak Djokovic,14,4,0,2,Novak Djokovic,7,6,1,2,80.3,75.8,3.74,1.29
+Indian Wells,2025-03-10,13:00,Hard,R16,3,Casper Ruud,Daniil Medvedev,7,5,1,2,Daniil Medvedev,6,9,4,1,63.1,83.5,2.89,1.43
+Indian Wells,2025-03-10,15:00,Hard,R16,3,Tommy Paul,Novak Djokovic,12,4,1,2,Novak Djokovic,8,11,1,3,80.2,75.0,3.27,1.35
+Indian Wells,2025-03-10,17:00,Hard,R16,3,Ben Shelton,Lorenzo Musetti,14,15,2,1,Ben Shelton,14,7,2,5,88.9,72.0,1.51,2.6
+Indian Wells,2025-03-11,19:30,Hard,R16,3,Alex de Minaur,Novak Djokovic,9,4,0,2,Novak Djokovic,5,3,0,0,70.3,82.7,2.97,1.41
+Indian Wells,2025-03-11,11:00,Hard,R16,3,Grigor Dimitrov,Andrey Rublev,10,8,2,0,Grigor Dimitrov,6,6,4,1,68.7,71.7,1.99,1.84
+Indian Wells,2025-03-11,13:00,Hard,R16,3,Grigor Dimitrov,Novak Djokovic,10,4,1,2,Novak Djokovic,7,12,3,2,68.3,81.3,3.35,1.34
+Indian Wells,2025-03-12,15:00,Hard,QF,3,Lorenzo Musetti,Novak Djokovic,15,4,2,1,Lorenzo Musetti,9,7,3,1,75.4,76.8,4.63,1.21
+Indian Wells,2025-03-12,17:00,Hard,QF,3,Taylor Fritz,Stefanos Tsitsipas,6,11,2,0,Taylor Fritz,8,3,1,3,70.1,69.7,1.38,3.13
+Indian Wells,2025-03-12,19:30,Hard,QF,3,Alexander Zverev,Grigor Dimitrov,3,10,2,1,Alexander Zverev,12,15,3,4,78.1,75.6,1.47,2.74
+Indian Wells,2025-03-13,11:00,Hard,QF,3,Alex de Minaur,Ben Shelton,9,14,0,2,Ben Shelton,3,5,2,1,72.5,79.7,1.69,2.2
+Indian Wells,2025-03-13,13:00,Hard,QF,3,Lorenzo Musetti,Grigor Dimitrov,15,10,1,2,Grigor Dimitrov,4,11,4,1,74.0,79.3,2.72,1.48
+Indian Wells,2025-03-13,15:00,Hard,SF,3,Alex de Minaur,Taylor Fritz,9,6,2,0,Alex de Minaur,5,8,0,2,79.0,75.2,2.03,1.81
+Indian Wells,2025-03-14,17:00,Hard,SF,3,Lorenzo Musetti,Ben Shelton,15,14,1,2,Ben Shelton,9,12,6,8,68.6,75.0,2.56,1.53
+Indian Wells,2025-03-14,19:30,Hard,SF,3,Stefanos Tsitsipas,Carlos Alcaraz,11,2,2,0,Stefanos Tsitsipas,7,5,0,5,72.2,73.2,4.32,1.23
+Indian Wells,2025-03-14,11:00,Hard,SF,3,Casper Ruud,Hubert Hurkacz,7,16,2,1,Casper Ruud,9,11,4,2,79.3,73.2,1.85,1.98
+Indian Wells,2025-03-15,13:00,Hard,SF,3,Andrey Rublev,Taylor Fritz,8,6,1,2,Taylor Fritz,7,13,0,4,70.8,80.3,2.3,1.64
+Indian Wells,2025-03-15,15:00,Hard,SF,3,Casper Ruud,Lorenzo Musetti,7,15,0,2,Lorenzo Musetti,4,7,3,0,66.5,81.2,1.62,2.34
+Indian Wells,2025-03-15,17:00,Hard,F,3,Carlos Alcaraz,Casper Ruud,2,7,2,1,Carlos Alcaraz,7,7,4,3,77.4,79.3,1.27,3.87
+Indian Wells,2025-03-16,19:30,Hard,F,3,Alexander Zverev,Tommy Paul,3,12,2,0,Alexander Zverev,9,6,1,2,87.4,65.1,1.42,2.95
+Indian Wells,2025-03-16,11:00,Hard,F,3,Carlos Alcaraz,Alexander Zverev,2,3,1,2,Alexander Zverev,8,9,3,4,73.3,80.9,1.73,2.15
+Indian Wells,2025-03-16,13:00,Hard,F,3,Andrey Rublev,Jannik Sinner,8,1,1,2,Jannik Sinner,6,11,2,2,71.4,72.9,3.99,1.26
+Indian Wells,2025-03-17,15:00,Hard,F,3,Taylor Fritz,Daniil Medvedev,6,5,2,1,Taylor Fritz,15,12,6,4,70.9,69.2,2.28,1.65
+Monte Carlo,2025-04-08,11:00,Clay,R32,3,Casper Ruud,Stefanos Tsitsipas,7,11,0,2,Stefanos Tsitsipas,2,9,2,1,72.9,74.9,1.67,2.24
+Monte Carlo,2025-04-08,13:00,Clay,R32,3,Alexander Zverev,Taylor Fritz,3,6,2,0,Alexander Zverev,4,6,1,3,83.9,80.2,1.37,3.17
+Monte Carlo,2025-04-08,15:00,Clay,R32,3,Taylor Fritz,Casper Ruud,6,7,0,2,Casper Ruud,1,6,1,4,75.2,81.0,2.55,1.53
+Monte Carlo,2025-04-09,17:00,Clay,R32,3,Lorenzo Musetti,Hubert Hurkacz,15,16,2,1,Lorenzo Musetti,10,7,3,4,74.1,73.3,1.54,2.52
+Monte Carlo,2025-04-09,19:30,Clay,R32,3,Casper Ruud,Grigor Dimitrov,7,10,2,1,Casper Ruud,7,9,1,3,77.4,72.2,1.43,2.9
+Monte Carlo,2025-04-09,11:00,Clay,R32,3,Jannik Sinner,Hubert Hurkacz,1,16,1,2,Hubert Hurkacz,10,8,5,1,69.5,73.8,1.19,4.94
+Monte Carlo,2025-04-10,13:00,Clay,R16,3,Andrey Rublev,Stefanos Tsitsipas,8,11,0,2,Stefanos Tsitsipas,8,5,2,3,66.6,78.1,1.95,1.88
+Monte Carlo,2025-04-10,15:00,Clay,R16,3,Holger Rune,Casper Ruud,13,7,1,2,Casper Ruud,8,6,5,3,66.2,79.4,2.51,1.55
+Monte Carlo,2025-04-10,17:00,Clay,R16,3,Daniil Medvedev,Lorenzo Musetti,5,15,2,0,Daniil Medvedev,7,5,1,1,82.3,66.9,1.72,2.15
+Monte Carlo,2025-04-11,19:30,Clay,R16,3,Hubert Hurkacz,Jannik Sinner,16,1,0,2,Jannik Sinner,4,1,2,0,77.4,78.7,4.78,1.2
+Monte Carlo,2025-04-11,11:00,Clay,R16,3,Holger Rune,Taylor Fritz,13,6,2,0,Holger Rune,9,7,6,0,79.1,72.2,1.86,1.97
+Monte Carlo,2025-04-11,13:00,Clay,R16,3,Hubert Hurkacz,Ben Shelton,16,14,2,1,Hubert Hurkacz,9,6,1,5,80.4,80.9,1.87,1.96
+Monte Carlo,2025-04-12,15:00,Clay,QF,3,Stefanos Tsitsipas,Holger Rune,11,13,2,1,Stefanos Tsitsipas,10,6,5,3,83.9,67.9,1.7,2.2
+Monte Carlo,2025-04-12,17:00,Clay,QF,3,Ben Shelton,Jannik Sinner,14,1,0,2,Jannik Sinner,7,7,4,2,74.5,79.7,5.25,1.17
+Monte Carlo,2025-04-12,19:30,Clay,QF,3,Jannik Sinner,Stefanos Tsitsipas,1,11,1,2,Stefanos Tsitsipas,12,4,1,5,72.0,77.2,1.4,3.01
+Monte Carlo,2025-04-13,11:00,Clay,QF,3,Hubert Hurkacz,Daniil Medvedev,16,5,2,0,Hubert Hurkacz,3,5,0,0,79.4,78.3,2.31,1.63
+Monte Carlo,2025-04-13,13:00,Clay,QF,3,Andrey Rublev,Ben Shelton,8,14,2,0,Andrey Rublev,2,6,0,1,72.2,72.8,1.43,2.87
+Monte Carlo,2025-04-13,15:00,Clay,SF,3,Grigor Dimitrov,Hubert Hurkacz,10,16,1,2,Hubert Hurkacz,7,10,2,2,66.4,85.1,1.63,2.32
+Monte Carlo,2025-04-14,17:00,Clay,SF,3,Daniil Medvedev,Grigor Dimitrov,5,10,1,2,Grigor Dimitrov,5,4,0,5,73.2,84.9,1.75,2.11
+Monte Carlo,2025-04-14,19:30,Clay,SF,3,Daniil Medvedev,Casper Ruud,5,7,2,1,Daniil Medvedev,4,11,2,4,76.9,63.2,2.58,1.52
+Monte Carlo,2025-04-14,11:00,Clay,SF,3,Ben Shelton,Andrey Rublev,14,8,0,2,Andrey Rublev,5,5,6,0,77.5,78.7,3.05,1.4
+Monte Carlo,2025-04-15,13:00,Clay,SF,3,Grigor Dimitrov,Lorenzo Musetti,10,15,0,2,Lorenzo Musetti,5,5,3,1,71.4,76.6,2.07,1.78
+Monte Carlo,2025-04-15,15:00,Clay,SF,3,Lorenzo Musetti,Novak Djokovic,15,4,2,0,Lorenzo Musetti,4,4,2,3,73.7,76.7,2.94,1.42
+Monte Carlo,2025-04-15,17:00,Clay,F,3,Novak Djokovic,Lorenzo Musetti,4,15,2,1,Novak Djokovic,8,9,1,3,79.7,75.1,1.33,3.41
+Monte Carlo,2025-04-16,19:30,Clay,F,3,Jannik Sinner,Andrey Rublev,1,8,2,1,Jannik Sinner,5,9,4,1,79.1,72.5,1.41,2.99
+Monte Carlo,2025-04-16,11:00,Clay,F,3,Jannik Sinner,Carlos Alcaraz,1,2,1,2,Carlos Alcaraz,4,10,1,6,79.5,78.0,2.11,1.75
+Monte Carlo,2025-04-16,13:00,Clay,F,3,Andrey Rublev,Stefanos Tsitsipas,8,11,1,2,Stefanos Tsitsipas,3,9,3,3,66.8,80.7,1.88,1.95
+Monte Carlo,2025-04-17,15:00,Clay,F,3,Novak Djokovic,Tommy Paul,4,12,2,0,Novak Djokovic,5,5,1,2,82.2,70.1,1.29,3.72
+Madrid Open,2025-04-26,11:00,Clay,R32,3,Novak Djokovic,Casper Ruud,4,7,2,1,Novak Djokovic,4,7,3,4,86.7,69.9,1.68,2.23
+Madrid Open,2025-04-26,13:00,Clay,R32,3,Ben Shelton,Lorenzo Musetti,14,15,1,2,Lorenzo Musetti,5,3,3,2,73.6,73.7,2.52,1.54
+Madrid Open,2025-04-26,15:00,Clay,R32,3,Casper Ruud,Tommy Paul,7,12,0,2,Tommy Paul,0,2,1,2,73.1,79.8,1.32,3.45
+Madrid Open,2025-04-27,17:00,Clay,R32,3,Carlos Alcaraz,Stefanos Tsitsipas,2,11,2,1,Carlos Alcaraz,7,6,3,4,75.4,65.4,1.31,3.54
+Madrid Open,2025-04-27,19:30,Clay,R32,3,Grigor Dimitrov,Stefanos Tsitsipas,10,11,0,2,Stefanos Tsitsipas,4,5,3,1,66.1,80.0,2.52,1.54
+Madrid Open,2025-04-27,11:00,Clay,R32,3,Lorenzo Musetti,Hubert Hurkacz,15,16,2,0,Lorenzo Musetti,5,9,0,4,81.3,71.1,1.63,2.33
+Madrid Open,2025-04-28,13:00,Clay,R16,3,Hubert Hurkacz,Grigor Dimitrov,16,10,1,2,Grigor Dimitrov,13,3,4,2,81.2,78.6,2.22,1.68
+Madrid Open,2025-04-28,15:00,Clay,R16,3,Novak Djokovic,Grigor Dimitrov,4,10,2,0,Novak Djokovic,2,4,3,1,82.9,72.0,1.34,3.33
+Madrid Open,2025-04-28,17:00,Clay,R16,3,Taylor Fritz,Grigor Dimitrov,6,10,2,1,Taylor Fritz,10,4,3,2,72.1,69.8,1.74,2.13
+Madrid Open,2025-04-29,19:30,Clay,R16,3,Grigor Dimitrov,Jannik Sinner,10,1,0,2,Jannik Sinner,5,5,1,2,61.6,83.0,3.9,1.27
+Madrid Open,2025-04-29,11:00,Clay,R16,3,Casper Ruud,Grigor Dimitrov,7,10,2,0,Casper Ruud,5,7,3,2,84.9,63.5,1.43,2.91
+Madrid Open,2025-04-29,13:00,Clay,R16,3,Taylor Fritz,Holger Rune,6,13,2,1,Taylor Fritz,9,14,2,2,81.3,63.1,1.82,2.02
+Madrid Open,2025-04-30,15:00,Clay,QF,3,Alex de Minaur,Carlos Alcaraz,9,2,0,2,Carlos Alcaraz,3,4,0,2,76.6,72.7,5.01,1.18
+Madrid Open,2025-04-30,17:00,Clay,QF,3,Taylor Fritz,Grigor Dimitrov,6,10,1,2,Grigor Dimitrov,7,9,3,2,69.5,78.7,1.78,2.07
+Madrid Open,2025-04-30,19:30,Clay,QF,3,Novak Djokovic,Taylor Fritz,4,6,2,1,Novak Djokovic,9,7,1,7,81.3,70.1,1.36,3.21
+Madrid Open,2025-05-01,11:00,Clay,QF,3,Stefanos Tsitsipas,Carlos Alcaraz,11,2,0,2,Carlos Alcaraz,10,5,0,2,69.8,76.1,3.46,1.32
+Madrid Open,2025-05-01,13:00,Clay,QF,3,Stefanos Tsitsipas,Lorenzo Musetti,11,15,0,2,Lorenzo Musetti,6,4,0,2,72.1,78.3,1.65,2.28
+Madrid Open,2025-05-01,15:00,Clay,SF,3,Novak Djokovic,Alexander Zverev,4,3,1,2,Alexander Zverev,6,11,2,4,69.2,76.8,2.21,1.68
+Madrid Open,2025-05-02,17:00,Clay,SF,3,Daniil Medvedev,Alex de Minaur,5,9,2,0,Daniil Medvedev,2,5,3,2,81.8,66.4,1.76,2.1
+Madrid Open,2025-05-02,19:30,Clay,SF,3,Lorenzo Musetti,Casper Ruud,15,7,2,0,Lorenzo Musetti,6,3,2,0,83.6,68.9,2.51,1.55
+Madrid Open,2025-05-02,11:00,Clay,SF,3,Holger Rune,Stefanos Tsitsipas,13,11,1,2,Stefanos Tsitsipas,4,5,2,3,70.3,74.2,2.29,1.64
+Madrid Open,2025-05-03,13:00,Clay,SF,3,Andrey Rublev,Grigor Dimitrov,8,10,2,1,Andrey Rublev,8,5,0,1,74.2,75.1,1.63,2.32
+Madrid Open,2025-05-03,15:00,Clay,SF,3,Jannik Sinner,Carlos Alcaraz,1,2,2,0,Jannik Sinner,8,2,0,4,84.5,72.5,2.22,1.68
+Madrid Open,2025-05-03,17:00,Clay,F,3,Stefanos Tsitsipas,Daniil Medvedev,11,5,2,1,Stefanos Tsitsipas,7,11,5,2,77.5,72.5,1.71,2.17
+Madrid Open,2025-05-04,19:30,Clay,F,3,Alex de Minaur,Grigor Dimitrov,9,10,2,0,Alex de Minaur,4,2,4,2,80.7,77.8,1.87,1.96
+Madrid Open,2025-05-04,11:00,Clay,F,3,Carlos Alcaraz,Ben Shelton,2,14,2,0,Carlos Alcaraz,4,8,3,3,84.1,72.7,1.11,7.06
+Madrid Open,2025-05-04,13:00,Clay,F,3,Jannik Sinner,Holger Rune,1,13,0,2,Holger Rune,9,5,0,2,66.8,81.7,1.32,3.5
+Madrid Open,2025-05-05,15:00,Clay,F,3,Carlos Alcaraz,Tommy Paul,2,12,2,1,Carlos Alcaraz,8,9,3,1,70.6,69.2,1.13,6.14
+Roland Garros,2025-05-26,11:00,Clay,R32,5,Novak Djokovic,Lorenzo Musetti,4,15,3,1,Novak Djokovic,8,13,0,3,80.7,72.9,1.41,2.97
+Roland Garros,2025-05-26,13:00,Clay,R32,5,Alexander Zverev,Alex de Minaur,3,9,3,1,Alexander Zverev,12,6,8,3,76.3,72.1,1.28,3.77
+Roland Garros,2025-05-26,15:00,Clay,R32,5,Carlos Alcaraz,Casper Ruud,2,7,0,3,Casper Ruud,5,6,3,3,69.2,83.9,1.37,3.19
+Roland Garros,2025-05-27,17:00,Clay,R32,5,Hubert Hurkacz,Daniil Medvedev,16,5,3,1,Hubert Hurkacz,10,7,2,3,77.3,70.2,2.54,1.54
+Roland Garros,2025-05-27,19:30,Clay,R32,5,Hubert Hurkacz,Holger Rune,16,13,1,3,Holger Rune,12,5,3,2,65.8,73.5,2.49,1.55
+Roland Garros,2025-05-27,11:00,Clay,R32,5,Lorenzo Musetti,Casper Ruud,15,7,2,3,Casper Ruud,12,9,4,5,64.0,72.5,2.61,1.51
+Roland Garros,2025-05-28,13:00,Clay,R16,5,Alexander Zverev,Novak Djokovic,3,4,3,2,Alexander Zverev,15,11,4,8,80.4,77.6,1.89,1.93
+Roland Garros,2025-05-28,15:00,Clay,R16,5,Stefanos Tsitsipas,Hubert Hurkacz,11,16,3,1,Stefanos Tsitsipas,12,12,3,6,81.9,70.6,1.38,3.11
+Roland Garros,2025-05-28,17:00,Clay,R16,5,Taylor Fritz,Andrey Rublev,6,8,2,3,Andrey Rublev,12,17,8,4,68.9,83.4,2.01,1.83
+Roland Garros,2025-05-29,19:30,Clay,R16,5,Carlos Alcaraz,Andrey Rublev,2,8,3,2,Carlos Alcaraz,11,11,4,4,74.6,68.4,1.29,3.75
+Roland Garros,2025-05-29,11:00,Clay,R16,5,Ben Shelton,Taylor Fritz,14,6,1,3,Taylor Fritz,11,15,6,1,76.5,81.1,2.5,1.55
+Roland Garros,2025-05-29,13:00,Clay,R16,5,Jannik Sinner,Casper Ruud,1,7,3,0,Jannik Sinner,4,4,2,4,84.4,59.0,1.58,2.43
+Roland Garros,2025-05-30,15:00,Clay,QF,5,Tommy Paul,Hubert Hurkacz,12,16,3,2,Tommy Paul,15,15,6,9,75.4,74.3,1.85,1.98
+Roland Garros,2025-05-30,17:00,Clay,QF,5,Tommy Paul,Daniil Medvedev,12,5,0,3,Daniil Medvedev,2,6,3,1,78.8,80.6,2.18,1.71
+Roland Garros,2025-05-30,19:30,Clay,QF,5,Alex de Minaur,Taylor Fritz,9,6,3,2,Alex de Minaur,10,16,4,7,76.9,73.2,2.16,1.72
+Roland Garros,2025-05-31,11:00,Clay,QF,5,Carlos Alcaraz,Hubert Hurkacz,2,16,2,3,Hubert Hurkacz,9,13,6,3,67.4,84.1,1.12,6.63
+Roland Garros,2025-05-31,13:00,Clay,QF,5,Tommy Paul,Carlos Alcaraz,12,2,3,0,Tommy Paul,3,3,1,1,78.9,78.9,5.36,1.16
+Roland Garros,2025-05-31,15:00,Clay,QF,5,Tommy Paul,Novak Djokovic,12,4,2,3,Novak Djokovic,9,10,7,8,72.3,82.3,3.88,1.27
+Roland Garros,2025-06-01,17:00,Clay,SF,5,Alex de Minaur,Alexander Zverev,9,3,3,0,Alex de Minaur,7,8,2,1,72.3,74.8,3.75,1.28
+Roland Garros,2025-06-01,19:30,Clay,SF,5,Daniil Medvedev,Casper Ruud,5,7,0,3,Casper Ruud,5,4,2,6,72.4,82.4,2.66,1.49
+Roland Garros,2025-06-01,11:00,Clay,SF,5,Jannik Sinner,Grigor Dimitrov,1,10,3,0,Jannik Sinner,8,5,2,0,83.2,67.8,1.29,3.7
+Roland Garros,2025-06-02,13:00,Clay,SF,5,Holger Rune,Lorenzo Musetti,13,15,3,2,Holger Rune,13,11,7,5,83.3,66.7,1.8,2.04
+Roland Garros,2025-06-02,15:00,Clay,SF,5,Alex de Minaur,Casper Ruud,9,7,2,3,Casper Ruud,7,7,5,5,69.1,78.8,2.82,1.45
+Roland Garros,2025-06-02,17:00,Clay,SF,5,Alexander Zverev,Tommy Paul,3,12,3,0,Alexander Zverev,7,9,3,7,77.3,62.2,1.27,3.86
+Roland Garros,2025-06-03,19:30,Clay,F,5,Lorenzo Musetti,Tommy Paul,15,12,1,3,Tommy Paul,8,4,7,8,68.1,72.0,1.68,2.23
+Roland Garros,2025-06-03,11:00,Clay,F,5,Holger Rune,Alexander Zverev,13,3,3,1,Holger Rune,3,10,0,3,75.0,73.4,2.99,1.41
+Roland Garros,2025-06-03,13:00,Clay,F,5,Taylor Fritz,Novak Djokovic,6,4,2,3,Novak Djokovic,9,14,2,2,69.2,75.9,3.28,1.35
+Roland Garros,2025-06-04,15:00,Clay,F,5,Hubert Hurkacz,Tommy Paul,16,12,0,3,Tommy Paul,8,3,0,2,78.8,81.8,2.01,1.83
+Roland Garros,2025-06-04,17:00,Clay,F,5,Tommy Paul,Hubert Hurkacz,12,16,3,1,Tommy Paul,8,11,3,2,80.1,78.2,1.74,2.13
+Roland Garros,2025-06-04,19:30,Clay,F,5,Jannik Sinner,Carlos Alcaraz,1,2,3,1,Jannik Sinner,11,15,1,7,79.5,69.9,2.33,1.62
+Queens Club,2025-06-16,11:00,Grass,R32,3,Alex de Minaur,Daniil Medvedev,9,5,2,1,Alex de Minaur,11,18,4,4,75.3,75.0,2.23,1.67
+Queens Club,2025-06-16,13:00,Grass,R32,3,Daniil Medvedev,Hubert Hurkacz,5,16,2,1,Daniil Medvedev,11,15,4,3,79.4,69.8,1.76,2.1
+Queens Club,2025-06-16,15:00,Grass,R32,3,Lorenzo Musetti,Daniil Medvedev,15,5,0,2,Daniil Medvedev,10,10,0,2,71.6,80.5,2.6,1.51
+Queens Club,2025-06-17,17:00,Grass,R32,3,Tommy Paul,Daniil Medvedev,12,5,0,2,Daniil Medvedev,9,7,0,1,69.3,80.0,2.32,1.63
+Queens Club,2025-06-17,19:30,Grass,R32,3,Andrey Rublev,Grigor Dimitrov,8,10,2,0,Andrey Rublev,9,8,1,1,76.3,64.5,2.03,1.81
+Queens Club,2025-06-17,11:00,Grass,R32,3,Ben Shelton,Alex de Minaur,14,9,2,1,Ben Shelton,11,9,4,2,84.0,71.3,2.26,1.66
+Queens Club,2025-06-18,13:00,Grass,R16,3,Jannik Sinner,Casper Ruud,1,7,2,0,Jannik Sinner,3,5,1,2,79.6,74.7,1.22,4.44
+Queens Club,2025-06-18,15:00,Grass,R16,3,Ben Shelton,Alex de Minaur,14,9,1,2,Alex de Minaur,13,8,3,3,75.1,84.3,2.3,1.64
+Queens Club,2025-06-18,17:00,Grass,R16,3,Hubert Hurkacz,Daniil Medvedev,16,5,0,2,Daniil Medvedev,4,7,2,2,72.4,76.4,2.22,1.68
+Queens Club,2025-06-19,19:30,Grass,R16,3,Holger Rune,Tommy Paul,13,12,1,2,Tommy Paul,11,11,1,2,77.7,79.4,2.05,1.79
+Queens Club,2025-06-19,11:00,Grass,R16,3,Daniil Medvedev,Ben Shelton,5,14,2,0,Daniil Medvedev,5,6,2,1,85.0,77.0,1.49,2.69
+Queens Club,2025-06-19,13:00,Grass,R16,3,Tommy Paul,Ben Shelton,12,14,1,2,Ben Shelton,11,9,5,3,65.9,87.8,1.7,2.19
+Queens Club,2025-06-20,15:00,Grass,QF,3,Taylor Fritz,Lorenzo Musetti,6,15,2,0,Taylor Fritz,7,12,2,1,76.3,70.4,1.46,2.79
+Queens Club,2025-06-20,17:00,Grass,QF,3,Holger Rune,Casper Ruud,13,7,1,2,Casper Ruud,10,11,5,3,68.4,75.4,1.86,1.97
+Queens Club,2025-06-20,19:30,Grass,QF,3,Jannik Sinner,Casper Ruud,1,7,2,0,Jannik Sinner,8,5,2,2,76.2,69.5,1.2,4.8
+Queens Club,2025-06-21,11:00,Grass,QF,3,Novak Djokovic,Taylor Fritz,4,6,2,1,Novak Djokovic,9,11,0,2,77.2,73.8,1.49,2.68
+Queens Club,2025-06-21,13:00,Grass,QF,3,Andrey Rublev,Daniil Medvedev,8,5,1,2,Daniil Medvedev,8,17,1,2,73.4,68.2,2.48,1.56
+Queens Club,2025-06-21,15:00,Grass,SF,3,Tommy Paul,Daniil Medvedev,12,5,0,2,Daniil Medvedev,5,5,2,3,68.3,85.4,2.26,1.66
+Queens Club,2025-06-22,17:00,Grass,SF,3,Holger Rune,Jannik Sinner,13,1,2,0,Holger Rune,10,6,3,1,76.8,64.8,4.74,1.2
+Queens Club,2025-06-22,19:30,Grass,SF,3,Carlos Alcaraz,Stefanos Tsitsipas,2,11,2,0,Carlos Alcaraz,6,6,1,3,76.8,70.8,1.14,6.05
+Queens Club,2025-06-22,11:00,Grass,SF,3,Novak Djokovic,Alexander Zverev,4,3,2,1,Novak Djokovic,10,16,1,3,79.7,73.1,1.55,2.5
+Queens Club,2025-06-23,13:00,Grass,SF,3,Jannik Sinner,Carlos Alcaraz,1,2,1,2,Carlos Alcaraz,14,11,3,4,77.3,81.8,1.9,1.93
+Queens Club,2025-06-23,15:00,Grass,SF,3,Hubert Hurkacz,Grigor Dimitrov,16,10,2,1,Hubert Hurkacz,10,9,4,3,84.0,65.1,1.84,2.0
+Queens Club,2025-06-23,17:00,Grass,F,3,Novak Djokovic,Casper Ruud,4,7,2,0,Novak Djokovic,8,4,4,3,73.8,82.2,1.21,4.54
+Queens Club,2025-06-24,19:30,Grass,F,3,Holger Rune,Hubert Hurkacz,13,16,1,2,Hubert Hurkacz,10,13,3,1,60.1,76.6,2.28,1.65
+Queens Club,2025-06-24,11:00,Grass,F,3,Hubert Hurkacz,Novak Djokovic,16,4,2,0,Hubert Hurkacz,6,6,2,2,85.1,71.9,3.23,1.36
+Queens Club,2025-06-24,13:00,Grass,F,3,Novak Djokovic,Alexander Zverev,4,3,2,0,Novak Djokovic,4,8,4,0,76.6,71.3,1.58,2.43
+Queens Club,2025-06-25,15:00,Grass,F,3,Andrey Rublev,Casper Ruud,8,7,0,2,Casper Ruud,7,6,1,1,75.2,76.5,1.68,2.23
+Wimbledon,2025-07-01,11:00,Grass,R32,5,Ben Shelton,Andrey Rublev,14,8,1,3,Andrey Rublev,13,22,7,3,69.5,78.7,1.93,1.9
+Wimbledon,2025-07-01,13:00,Grass,R32,5,Alex de Minaur,Ben Shelton,9,14,2,3,Ben Shelton,10,17,7,6,72.4,75.6,1.66,2.25
+Wimbledon,2025-07-01,15:00,Grass,R32,5,Tommy Paul,Holger Rune,12,13,1,3,Holger Rune,10,14,4,8,68.5,82.6,1.68,2.22
+Wimbledon,2025-07-02,17:00,Grass,R32,5,Alex de Minaur,Holger Rune,9,13,1,3,Holger Rune,11,14,3,3,64.9,81.5,1.6,2.37
+Wimbledon,2025-07-02,19:30,Grass,R32,5,Ben Shelton,Alexander Zverev,14,3,1,3,Alexander Zverev,15,18,4,4,71.4,72.2,2.86,1.44
+Wimbledon,2025-07-02,11:00,Grass,R32,5,Casper Ruud,Novak Djokovic,7,4,1,3,Novak Djokovic,9,14,1,2,65.9,78.4,4.82,1.19
+Wimbledon,2025-07-03,13:00,Grass,R16,5,Lorenzo Musetti,Carlos Alcaraz,15,2,1,3,Carlos Alcaraz,17,10,4,0,72.3,76.3,4.86,1.19
+Wimbledon,2025-07-03,15:00,Grass,R16,5,Jannik Sinner,Hubert Hurkacz,1,16,3,0,Jannik Sinner,8,12,6,3,77.0,72.1,1.36,3.21
+Wimbledon,2025-07-03,17:00,Grass,R16,5,Novak Djokovic,Holger Rune,4,13,3,1,Novak Djokovic,15,10,2,4,84.5,70.9,1.24,4.23
+Wimbledon,2025-07-04,19:30,Grass,R16,5,Ben Shelton,Hubert Hurkacz,14,16,0,3,Hubert Hurkacz,8,17,1,2,70.5,87.8,2.35,1.61
+Wimbledon,2025-07-04,11:00,Grass,R16,5,Andrey Rublev,Carlos Alcaraz,8,2,2,3,Carlos Alcaraz,18,12,7,2,77.0,79.5,4.36,1.23
+Wimbledon,2025-07-04,13:00,Grass,R16,5,Hubert Hurkacz,Alex de Minaur,16,9,0,3,Alex de Minaur,15,5,2,2,69.1,87.5,1.88,1.95
+Wimbledon,2025-07-05,15:00,Grass,QF,5,Casper Ruud,Tommy Paul,7,12,1,3,Tommy Paul,15,18,5,0,69.9,76.3,2.23,1.68
+Wimbledon,2025-07-05,17:00,Grass,QF,5,Alex de Minaur,Alexander Zverev,9,3,1,3,Alexander Zverev,8,19,0,4,74.1,86.2,2.23,1.67
+Wimbledon,2025-07-05,19:30,Grass,QF,5,Grigor Dimitrov,Alexander Zverev,10,3,3,2,Grigor Dimitrov,15,20,4,10,83.7,72.2,2.25,1.67
+Wimbledon,2025-07-06,11:00,Grass,QF,5,Hubert Hurkacz,Taylor Fritz,16,6,3,2,Hubert Hurkacz,23,29,5,3,86.5,72.1,2.16,1.72
+Wimbledon,2025-07-06,13:00,Grass,QF,5,Daniil Medvedev,Tommy Paul,5,12,3,2,Daniil Medvedev,16,16,5,7,81.8,74.2,1.55,2.5
+Wimbledon,2025-07-06,15:00,Grass,QF,5,Daniil Medvedev,Novak Djokovic,5,4,3,0,Daniil Medvedev,11,7,1,2,77.4,70.1,2.78,1.46
+Wimbledon,2025-07-07,17:00,Grass,SF,5,Taylor Fritz,Jannik Sinner,6,1,2,3,Jannik Sinner,26,20,9,11,80.3,80.9,2.66,1.49
+Wimbledon,2025-07-07,19:30,Grass,SF,5,Stefanos Tsitsipas,Novak Djokovic,11,4,1,3,Novak Djokovic,19,15,2,2,72.3,75.8,4.96,1.19
+Wimbledon,2025-07-07,11:00,Grass,SF,5,Alexander Zverev,Daniil Medvedev,3,5,0,3,Daniil Medvedev,8,10,4,6,72.2,81.4,1.77,2.09
+Wimbledon,2025-07-08,13:00,Grass,SF,5,Alexander Zverev,Alex de Minaur,3,9,0,3,Alex de Minaur,15,7,4,2,74.7,80.2,1.7,2.19
+Wimbledon,2025-07-08,15:00,Grass,SF,5,Carlos Alcaraz,Holger Rune,2,13,1,3,Holger Rune,17,15,8,1,71.0,82.3,1.21,4.53
+Wimbledon,2025-07-08,17:00,Grass,SF,5,Daniil Medvedev,Andrey Rublev,5,8,0,3,Andrey Rublev,10,10,1,1,64.5,71.8,1.61,2.36
+Wimbledon,2025-07-09,19:30,Grass,F,5,Alexander Zverev,Hubert Hurkacz,3,16,3,1,Alexander Zverev,15,24,8,1,84.1,66.9,1.58,2.42
+Wimbledon,2025-07-09,11:00,Grass,F,5,Holger Rune,Alex de Minaur,13,9,2,3,Alex de Minaur,12,11,15,4,62.2,82.8,2.28,1.65
+Wimbledon,2025-07-09,13:00,Grass,F,5,Daniil Medvedev,Jannik Sinner,5,1,2,3,Jannik Sinner,23,19,3,2,66.5,72.4,2.93,1.42
+Wimbledon,2025-07-10,15:00,Grass,F,5,Grigor Dimitrov,Carlos Alcaraz,10,2,1,3,Carlos Alcaraz,21,15,6,8,69.0,73.4,3.76,1.28
+Wimbledon,2025-07-10,17:00,Grass,F,5,Hubert Hurkacz,Taylor Fritz,16,6,3,0,Hubert Hurkacz,16,13,3,3,73.4,77.0,2.18,1.7
+Wimbledon,2025-07-10,19:30,Grass,F,5,Tommy Paul,Jannik Sinner,12,1,0,3,Jannik Sinner,10,14,6,0,70.5,71.4,3.73,1.29
+US Open,2025-08-26,11:00,Hard,R32,5,Novak Djokovic,Lorenzo Musetti,4,15,3,0,Novak Djokovic,7,14,4,1,83.0,70.1,1.19,4.93
+US Open,2025-08-26,13:00,Hard,R32,5,Daniil Medvedev,Grigor Dimitrov,5,10,0,3,Grigor Dimitrov,4,11,2,2,69.8,81.7,1.46,2.76
+US Open,2025-08-26,15:00,Hard,R32,5,Novak Djokovic,Carlos Alcaraz,4,2,2,3,Carlos Alcaraz,11,17,11,5,75.2,73.2,2.0,1.83
+US Open,2025-08-27,17:00,Hard,R32,5,Casper Ruud,Taylor Fritz,7,6,1,3,Taylor Fritz,9,11,7,3,73.2,87.1,2.85,1.44
+US Open,2025-08-27,19:30,Hard,R32,5,Hubert Hurkacz,Carlos Alcaraz,16,2,3,2,Hubert Hurkacz,17,17,4,5,83.3,71.0,3.78,1.28
+US Open,2025-08-27,11:00,Hard,R32,5,Andrey Rublev,Holger Rune,8,13,3,1,Andrey Rublev,12,7,6,4,85.1,72.2,1.63,2.32
+US Open,2025-08-28,13:00,Hard,R16,5,Ben Shelton,Alex de Minaur,14,9,3,2,Ben Shelton,13,5,4,6,79.1,73.6,2.0,1.84
+US Open,2025-08-28,15:00,Hard,R16,5,Hubert Hurkacz,Ben Shelton,16,14,2,3,Ben Shelton,21,17,4,3,78.9,84.1,2.0,1.83
+US Open,2025-08-28,17:00,Hard,R16,5,Novak Djokovic,Stefanos Tsitsipas,4,11,3,2,Novak Djokovic,12,11,7,3,82.3,74.1,1.23,4.34
+US Open,2025-08-29,19:30,Hard,R16,5,Jannik Sinner,Tommy Paul,1,12,3,2,Jannik Sinner,15,12,4,7,80.5,78.4,1.19,4.84
+US Open,2025-08-29,11:00,Hard,R16,5,Alex de Minaur,Jannik Sinner,9,1,1,3,Jannik Sinner,8,12,2,1,74.5,78.4,3.82,1.28
+US Open,2025-08-29,13:00,Hard,R16,5,Jannik Sinner,Stefanos Tsitsipas,1,11,3,2,Jannik Sinner,13,18,7,4,81.4,70.4,1.16,5.36
+US Open,2025-08-30,15:00,Hard,QF,5,Jannik Sinner,Stefanos Tsitsipas,1,11,3,2,Jannik Sinner,13,17,4,4,82.3,73.3,1.15,5.63
+US Open,2025-08-30,17:00,Hard,QF,5,Ben Shelton,Holger Rune,14,13,0,3,Holger Rune,16,8,5,1,74.9,82.0,1.72,2.16
+US Open,2025-08-30,19:30,Hard,QF,5,Taylor Fritz,Holger Rune,6,13,3,1,Taylor Fritz,12,14,6,1,77.1,67.6,1.54,2.54
+US Open,2025-08-31,11:00,Hard,QF,5,Daniil Medvedev,Stefanos Tsitsipas,5,11,3,2,Daniil Medvedev,16,14,8,5,84.8,61.2,1.36,3.25
+US Open,2025-08-31,13:00,Hard,QF,5,Daniil Medvedev,Ben Shelton,5,14,3,0,Daniil Medvedev,9,14,4,1,83.0,72.5,1.41,2.97
+US Open,2025-08-31,15:00,Hard,QF,5,Stefanos Tsitsipas,Novak Djokovic,11,4,0,3,Novak Djokovic,8,18,2,2,70.0,80.0,4.08,1.25
+US Open,2025-09-01,17:00,Hard,SF,5,Ben Shelton,Carlos Alcaraz,14,2,2,3,Carlos Alcaraz,22,13,4,4,70.0,83.7,3.77,1.28
+US Open,2025-09-01,19:30,Hard,SF,5,Holger Rune,Taylor Fritz,13,6,2,3,Taylor Fritz,14,19,2,4,69.2,81.4,3.01,1.4
+US Open,2025-09-01,11:00,Hard,SF,5,Taylor Fritz,Alex de Minaur,6,9,3,0,Taylor Fritz,6,8,2,4,76.4,70.3,1.65,2.27
+US Open,2025-09-02,13:00,Hard,SF,5,Novak Djokovic,Grigor Dimitrov,4,10,3,0,Novak Djokovic,7,7,4,6,77.4,76.5,1.33,3.43
+US Open,2025-09-02,15:00,Hard,SF,5,Stefanos Tsitsipas,Jannik Sinner,11,1,0,3,Jannik Sinner,12,14,9,1,65.8,86.4,5.07,1.18
+US Open,2025-09-02,17:00,Hard,SF,5,Alexander Zverev,Andrey Rublev,3,8,3,2,Alexander Zverev,20,14,3,5,85.0,68.5,1.56,2.49
+US Open,2025-09-03,19:30,Hard,F,5,Daniil Medvedev,Novak Djokovic,5,4,2,3,Novak Djokovic,13,12,5,4,73.7,76.6,2.28,1.65
+US Open,2025-09-03,11:00,Hard,F,5,Stefanos Tsitsipas,Grigor Dimitrov,11,10,3,2,Stefanos Tsitsipas,16,12,7,6,84.7,68.0,2.31,1.63
+US Open,2025-09-03,13:00,Hard,F,5,Stefanos Tsitsipas,Jannik Sinner,11,1,3,1,Stefanos Tsitsipas,13,12,7,4,70.8,74.5,5.04,1.18
+US Open,2025-09-04,15:00,Hard,F,5,Stefanos Tsitsipas,Andrey Rublev,11,8,2,3,Andrey Rublev,8,15,5,10,71.7,77.1,2.48,1.56
+US Open,2025-09-04,17:00,Hard,F,5,Alex de Minaur,Novak Djokovic,9,4,0,3,Novak Djokovic,8,10,4,2,74.0,76.6,2.84,1.44
+US Open,2025-09-04,19:30,Hard,F,5,Carlos Alcaraz,Alex de Minaur,2,9,3,2,Carlos Alcaraz,15,6,3,6,80.5,70.8,1.38,3.11
+ATP Finals,2025-11-12,11:00,Hard,RR,3,Jannik Sinner,Carlos Alcaraz,1,2,,,,,,,,,,1.7,2.19
+ATP Finals,2025-11-12,13:00,Hard,RR,3,Alexander Zverev,Novak Djokovic,3,4,,,,,,,,,,2.3,1.64
+ATP Finals,2025-11-12,15:00,Hard,RR,3,Daniil Medvedev,Taylor Fritz,5,6,,,,,,,,,,1.63,2.32
+ATP Finals,2025-11-12,17:00,Hard,RR,3,Casper Ruud,Andrey Rublev,7,8,,,,,,,,,,2.1,1.76
+ATP Finals,2025-11-12,19:30,Hard,RR,3,Alex de Minaur,Grigor Dimitrov,9,10,,,,,,,,,,1.74,2.13
+ATP Finals,2025-11-12,11:00,Hard,RR,3,Stefanos Tsitsipas,Tommy Paul,11,12,,,,,,,,,,2.02,1.82
+ATP Finals,2025-11-12,13:00,Hard,RR,3,Holger Rune,Ben Shelton,13,14,,,,,,,,,,2.11,1.75
+ATP Finals,2025-11-12,15:00,Hard,RR,3,Lorenzo Musetti,Hubert Hurkacz,15,16,,,,,,,,,,2.29,1.65

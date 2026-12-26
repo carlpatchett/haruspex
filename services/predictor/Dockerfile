@@ -14,8 +14,7 @@ COPY services/predictor /app/services/predictor
 
 RUN pip install --no-cache-dir /app/shared/python /app/services/hydrator /app/services/predictor
 
-RUN mkdir -p /data/raw /data/duckdb /data/models /data/predictions \
-    && chmod +x predictor_cli.py
+RUN mkdir -p /data/raw /data/duckdb /data/models /data/predictions
 
 ENV DUCKDB_PATH=/data/duckdb/haruspex.duckdb
 ENV MODEL_PATH=/data/models/football_stacked.joblib
