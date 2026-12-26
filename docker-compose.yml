@@ -7,10 +7,12 @@ services:
     volumes:
       - ./data/raw:/data/raw
     environment:
-      - SCRAPER_PROVIDER=${SCRAPER_PROVIDER:-sample}
-      - START_DATE=${START_DATE:-2025-11-01}
-      - END_DATE=${END_DATE:-2025-11-05}
-      - TRACKS=${TRACKS:-}
+      - SCRAPER_PROVIDER=${SCRAPER_PROVIDER:-football-csv}
+      - SPORT=${SPORT:-football}
+      - START_DATE=${START_DATE:-}
+      - END_DATE=${END_DATE:-}
+      - VENUES=${VENUES:-}
+      - INPUT_PATH=${INPUT_PATH:-}
       - OUTPUT_DIR=/data/raw
       - HEADLESS=${HEADLESS:-false}
       - LOG_LEVEL=${LOG_LEVEL:-Information}
@@ -25,9 +27,10 @@ services:
       - ./data/hydrated:/data/hydrated
       - ./data/duckdb:/data/duckdb
     environment:
+      - SPORT=${SPORT:-all}
       - INPUT_DIR=/data/raw
       - OUTPUT_DIR=/data/hydrated
-      - DUCKDB_PATH=/data/duckdb/hydrated_races.duckdb
+      - DUCKDB_PATH=/data/duckdb/haruspex.duckdb
       - MOTHERDUCK_TOKEN=${MOTHERDUCK_TOKEN:-}
 
   trainer:
@@ -40,33 +43,14 @@ services:
       - ./data/duckdb:/data/duckdb:ro
       - ./data/models:/data/models
     environment:
-      - DATA_DIR=/data/hydrated
-      - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/hydrated_races.duckdb}
+      - SPORT=${SPORT:-football}
+      - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/haruspex.duckdb}
       - MOTHERDUCK_TOKEN=${MOTHERDUCK_TOKEN:-}
       - MODEL_OUTPUT_DIR=/data/models
-      - MODEL_TYPE=${MODEL_TYPE:-catboost}
+      - MODEL_TYPE=${MODEL_TYPE:-all}
       - N_SPLITS=${N_SPLITS:-5}
       - SEED=${SEED:-42}
       - FEATURE_GROUPS=${FEATURE_GROUPS:-}
-
-  trainer-gpu:
-    profiles: ["gpu"]
-    build:
-      context: .
-      dockerfile: services/trainer/Dockerfile.gpu
-    container_name: haruspex-trainer-gpu
-    volumes:
-      - ./data/hydrated:/data/hydrated:ro
-      - ./data/duckdb:/data/duckdb:ro
-      - ./data/models:/data/models
-    environment:
-      - DATA_DIR=/data/hydrated
-      - DUCKDB_PATH=${DUCKDB_PATH:-/data/duckdb/hydrated_races.duckdb}
-      - MOTHERDUCK_TOKEN=${MOTHERDUCK_TOKEN:-}
-      - MODEL_OUTPUT_DIR=/data/models
-      - MODEL_TYPE=keras
-      - N_SPLITS=${N_SPLITS:-5}
-      - SEED=${SEED:-42}
 
   predictor:
     build:
@@ -79,5 +63,6 @@ services:
       - ./data/predictions:/data/predictions
     environment:
       - INPUT_DIR=/data/raw
-      - MODEL_PATH=${MODEL_PATH:-/data/models/catboost_model.cbm}
+      - MODEL_PATH=${MODEL_PATH:-/data/models/football_stacked.joblib}
       - OUTPUT_PATH=/data/predictions/predictions.json
+      - STATUS_FILTER=${STATUS_FILTER:-scheduled}

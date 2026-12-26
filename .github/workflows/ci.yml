@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  dotnet:
+    name: .NET 10 Build & xUnit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore & Test
+        run: dotnet test Haruspex.sln --configuration Release
+
+  python-and-e2e:
+    name: Python 3.12 Unit Tests & Multi-Sport E2E Smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system OpenMP runtime for LightGBM
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgomp1
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e shared/python
+          pip install -r services/hydrator/requirements.txt
+          pip install -r services/trainer/requirements.txt
+          pip install -r services/predictor/requirements.txt
+          pip install pytest
+      - name: Build .NET 10 Scraper
+        run: dotnet build Haruspex.sln
+      - name: Run Python Unit & E2E Tests
+        run: pytest tests/python -v
+      - name: Run End-to-End Football & Horse Racing Demos
+        run: |
+          make demo-football PYTHON=python
+          make demo-racing PYTHON=python

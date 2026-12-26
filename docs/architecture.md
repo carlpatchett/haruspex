@@ -1,44 +1,42 @@
-# Haruspex Architecture & Roadmap
+# Haruspex Architecture & Multi-Sport Extension Guide
 
-## Pipeline Overview
+## System Overview
 
-Haruspex is organized as a polyglot monorepo separating ingestion (`.NET 9`) from analytical feature engineering, training, and inference (`Python` + `DuckDB`):
+Haruspex separates high-throughput event ingestion (`.NET 10 LTS`) from analytical feature hydration, cross-validated ML training, and calibrated probability inference (`Python 3.12` + `DuckDB`):
 
-1. **Ingestion (`services/scraper`, `.NET 9`):**
-   - Defines canonical `Race` and `Runner` models aligned with `shared/schemas/race_schema.json`.
-   - Uses a Ports & Adapters plugin boundary (`IRaceScraper` + `IRaceWriter`) with reflection-based discovery (`ScraperRegistry`).
-   - Ships a built-in deterministic `SampleRaceScraper` (`--provider sample`) for offline/public verification.
-2. **Feature Hydration (`services/hydrator`, Python + DuckDB):**
-   - Processes races strictly chronologically to prevent temporal data leakage.
-   - Computes 120+ runner/race features (layoffs, rolling form, jockey/trainer combos, head-to-head records, sectional pace metrics, market rank, gear changes).
-   - Persists wide-table ML-ready records into local DuckDB V2 and optionally syncs incrementally to MotherDuck.
-3. **Training (`services/trainer`, Python):**
-   - Trains and compares CatBoost, LightGBM, Random Forest, Keras/TensorFlow, and a stacked meta-model.
-   - Uses `GroupKFold` grouped by `race_id` so runners from the same race are never split across train and validation folds.
-4. **Inference (`services/predictor`, Python):**
-   - Loads serialized models and outputs hierarchical win-probability JSON matching `shared/schemas/prediction_schema.json`.
+1. **Ingestion (`services/scraper`, `.NET 10 LTS`):**
+   - Canonical `SportEvent` and `Participant` models aligned with `shared/schemas/event_schema.json`.
+   - Ports & Adapters plugin boundary (`ISportIngestor` + `IEventWriter`) with reflection-based discovery (`IngestorRegistry`).
+   - Built-in safe providers:
+     - `football-csv`: parses standard `football-data.co.uk` CSVs (settled + scheduled upcoming rows).
+     - `sample-racing`: deterministic multi-week horse racing generator (`--option include_upcoming=true`).
+   - Gitignored `.scrapers/` folder automatically compiled when present locally.
+2. **Chronological Anti-Leakage Hydration (`haruspex_shared.hydration` + `services/hydrator`):**
+   - Sorts events strictly by `(date, start_time, event_id)` and processes date-by-date.
+   - **Structural Anti-Leakage Guard (`strip_outcome_for_hydration`):** wipes `winning_outcome` and every participant's `won`, `outcome_rank`, `outcome_status`, `score`, and `post_event_stats` *before* calling `plugin.extract_features(...)`.
+   - Updates historical lookback state *after* feature extraction and *only* for `status == "completed"` events.
+   - Persists per-sport wide tables (`hydrated_horse_racing`, `hydrated_football`) into local DuckDB with idempotent upserts and optional two-stage MotherDuck sync (`md:...`).
+3. **Training (`services/trainer`):**
+   - Supports both **`field_binary`** (`1` row per entrant, normalized across `event_id`) and **`multiclass`** (`1` row per match, native `K`-way probabilities).
+   - `GroupKFold` groups strictly by `event_id`.
+   - Fits `OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1)` and numeric medians strictly inside each CV fold.
+   - True out-of-fold stacking (`--model-type stacked`) trains fresh fold clones of CatBoost, LightGBM, and Random Forest to generate genuine OOF meta-features before fitting the `LogisticRegression` meta-learner.
+   - Saves self-contained `.joblib` `ModelBundle` artifacts (zero cross-service pickle dependencies).
+4. **Inference (`services/predictor`):**
+   - Loads one or more `.joblib` `ModelBundle`s and shares the exact `HydrationEngine` from `haruspex_shared` so train/serve feature definitions cannot skew.
+   - Normalizes probabilities to `100.00%` per event, removes bookmaker overround proportionally, computes `edge_pct` and `expected_value`, and validates output against `shared/schemas/prediction_schema.json`.
 
-## Pluggable Local Scrapers (`.scrapers/`)
+## Adding a New Sport (Rugby, Tennis, Cricket, etc.)
 
-Site-specific scraping logic is intentionally excluded from version control:
+Because `HydrationEngine`, `DuckDBStore`, `Trainer`, and `Predictor` are completely sport-agnostic, adding a new sport requires only three small pieces:
 
-- `.gitignore` ignores everything under `.scrapers/*` except `.scrapers/README.md` and `.scrapers/CustomScraper.cs.example`.
-- `services/scraper/Haruspex.Scraper.csproj` conditionally includes `..\..\.scrapers\**\*.cs` when present.
-- At startup, `ScraperRegistry` scans the compiled assembly for concrete `IRaceScraper` implementations and exposes them via `--provider <name>`.
-- On a clean public clone, `.scrapers/` contains no `.cs` files, the solution compiles with zero warnings, and `--provider sample` runs out of the box.
+1. **Ingestion Provider (`services/scraper/Providers/<Sport>Ingestor.cs` or `.scrapers/`):**
+   - Implement `ISportIngestor` with `Sport => "tennis"` (or `"rugby"`, `"cricket"`).
+   - Set `OutcomeMode = "match_2way"` (`PossibleOutcomes = ["home", "away"]`) for Tennis / T20 Cricket, or `"match_3way"` (`["home", "draw", "away"]`) for Rugby Union / Test Cricket.
+   - Put pre-match context (`surface`, `round`, `format`, `venue_altitude`) in `Metadata` / `PreEventAttributes`, and match telemetry (`aces`, `tries`, `run_rate`) strictly in `PostEventStats`.
+2. **Sport Config (`shared/python/haruspex_shared/features.py`):**
+   - Add an entry to `SPORT_CONFIGS` defining `table_name`, `task_type` (`"multiclass"` or `"field_binary"`), `outcome_classes`, `categorical_features`, and `feature_groups`.
+3. **Hydration Plugin (`shared/python/haruspex_shared/hydration/<sport>.py`):**
+   - Subclass `SportHydrationPlugin` implementing `create_state`, `extract_features`, `attach_targets`, and `update_state` (for example, surface-adjusted Elo for Tennis, or rolling tries/penalties + Elo for Rugby) and register it in `_create_default_plugin`.
 
-## Data Contracts (`shared/schemas/`)
-
-| Schema | Producer | Consumer |
-| :--- | :--- | :--- |
-| `race_schema.json` | `services/scraper` | `services/hydrator` |
-| `hydrated_race_schema.json` | `services/hydrator` | `services/trainer` |
-| `prediction_schema.json` | `services/predictor` | Downstream clients / CLI |
-
-## Known Gaps & Next Iteration Roadmap
-
-This initial consolidation establishes a clean, buildable polyglot monorepo baseline without altering existing ML behavior. Planned follow-up iterations:
-
-1. **Align `Predictor` with DuckDB V2 120-feature schema:** `Hydrator` and `Trainer` use the DuckDB V2 wide-table schema (120+ `snake_case` features), whereas `Predictor` still reads legacy ~47-feature JSON.
-2. **Automated Test Suite & GitHub Actions CI:** Add xUnit tests for `services/scraper` (`ScraperRegistry`, `SampleRaceScraper`, `JsonRaceWriter`), `pytest` tests for `shared/python` and `hydrator`/`trainer`/`predictor`, and a green `.NET` + `Python` CI workflow.
-3. **End-to-End Offline Demo:** Wire a small synthetic dataset through `sample -> hydrate -> train -> predict` as a single repeatable smoke test.
+The existing `hydrator_cli.py`, `trainer_cli.py`, `predictor_cli.py`, and `prediction_schema.json` work automatically with zero changes.
